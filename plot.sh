@@ -26,34 +26,50 @@ provinces=("Ha Noi" "Lam Dong" "Quang Ninh" "Ho Chi Minh city")
 
 # Plot each selected model.
 for model in "${selected_models[@]}"; do
-    csv="data/predicted_data/${model}/${model}_level2_predictions.csv"
     output_dir="figures/${model}"
-
     mkdir -p "$output_dir"
 
-    # Plot nationwide predictions.
-    for metric in "${metrics[@]}"; do
-        python code/Python/plot_regions.py \
-            --csv "$csv" \
-            --metric "$metric" \
-            --level 2 \
-            --year 2025 \
-            --output "$output_dir/level2_${model}_${metric}_grdp_per_capita.png"
-    done
+    # Select CSV files.
+    if [[ "$model" == "gw_model" ]]; then
+        csv_files=(
+            "data/predicted_data/gw_model/gw_model_max_rad_level2_predictions.csv"
+            "data/predicted_data/gw_model/gw_model_centroid_level2_predictions.csv"
+        )
+        labels=("max_rad" "centroid")
+    else
+        csv_files=("data/predicted_data/${model}/${model}_level2_predictions.csv")
+        labels=("$model")
+    fi
 
-    # Plot selected provinces.
-    for province in "${provinces[@]}"; do
-        metric="scaled_predictions"
+    # Plot each CSV.
+    for i in "${!csv_files[@]}"; do
+        csv="${csv_files[$i]}"
+        label="${labels[$i]}"
 
-        province_filename="${province// /_}"
-        province_filename="${province_filename,,}"
+        # Plot nationwide predictions.
+        for metric in "${metrics[@]}"; do
+            python code/Python/plot_regions.py \
+                --csv "$csv" \
+                --metric "$metric" \
+                --level 2 \
+                --year 2025 \
+                --output "$output_dir/level2_${label}_${metric}_grdp_per_capita.png"
+        done
 
-        python code/Python/plot_regions.py \
-            --csv "$csv" \
-            --metric "$metric" \
-            --level 2 \
-            --province "$province" \
-            --year 2025 \
-            --output "$output_dir/${province_filename}_level2_${model}_${metric}_grdp_per_capita.png"
+        # Plot selected provinces for both prediction types.
+        for province in "${provinces[@]}"; do
+            province_filename="${province// /_}"
+            province_filename="${province_filename,,}"
+
+            for metric in "${metrics[@]}"; do
+                python code/Python/plot_regions.py \
+                    --csv "$csv" \
+                    --metric "$metric" \
+                    --level 2 \
+                    --province "$province" \
+                    --year 2025 \
+                    --output "$output_dir/${province_filename}_level2_${label}_${metric}_grdp_per_capita.png"
+            done
+        done
     done
 done
