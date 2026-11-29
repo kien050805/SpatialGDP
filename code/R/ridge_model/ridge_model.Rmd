@@ -1,9 +1,6 @@
 ---
 title: "Ridge Model"
 output:
-  pdf_document:
-    toc: true
-    toc_depth: '4'
   html_document:
     highlight: pygments
     theme: cerulean
@@ -12,6 +9,9 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
+  pdf_document:
+    toc: true
+    toc_depth: '4'
 editor_options:
   markdown:
     wrap: sentence
@@ -389,7 +389,9 @@ lambda_results <- data.frame(
   # Retain the optimization status for each candidate lambda.
   solver_status = solver_status
 )
+```
 
+```{r, include = FALSE}
 # Save
 write.csv(
   lambda_results,
@@ -424,7 +426,9 @@ opt_holdout_diagnostics <- prepare_model_diagnostics(
 # Report the selected lambda and evaluation metrics.
 cat("Selected lambda by minimum 2025 holdout RMSE: ")
 print(selected_lambda)
+```
 
+```{r, include = FALSE}
 # Save
 write.csv(
   opt_training_diagnostics$diagnostics,
@@ -452,11 +456,13 @@ write.csv(
 The vertical line and highlighted point mark the selected \(\lambda\).
 
 ```{r}
+# Plot lambda metrics plots
 ridge_lambda_metrics_plot <- plot_ridge_lambda_metrics(
   lambda_results,
   selected_lambda
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 ridge_lambda_metrics_path <- file.path(
   figure_output_dir,
@@ -482,7 +488,8 @@ holdout_actual_fitted_plot <- plot_actual_vs_fitted(
   holdout_predictions[, selected_index],
   "Constrained Ridge Model"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_actual_fitted_path <- file.path(
   figure_output_dir,
@@ -500,6 +507,7 @@ knitr::include_graphics(holdout_actual_fitted_path)
 ```
 
 ```{r}
+# Plot training model comparison
 training_model_comparison_plot <- plot_model_comparison(
   training_data,
   training_predictions[, selected_index],
@@ -507,7 +515,8 @@ training_model_comparison_plot <- plot_model_comparison(
   "Constrained Ridge Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 training_comparison_path <- file.path(
   figure_output_dir,
@@ -525,6 +534,7 @@ knitr::include_graphics(training_comparison_path)
 ```
 
 ```{r}
+# Plot holdout model comparison
 holdout_model_comparison_plot <- plot_model_comparison(
   holdout_data,
   holdout_predictions[, selected_index],
@@ -532,7 +542,8 @@ holdout_model_comparison_plot <- plot_model_comparison(
   "Constrained Ridge Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_comparison_path <- file.path(
   figure_output_dir,
@@ -556,7 +567,8 @@ training_plots <- plot_residual_diagnostics(
   "Constrained Ridge Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 training_diagnostics_path <- file.path(
   figure_output_dir,
@@ -580,7 +592,8 @@ holdout_plots <- plot_residual_diagnostics(
   "Constrained Ridge Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_diagnostics_path <- file.path(
   figure_output_dir,

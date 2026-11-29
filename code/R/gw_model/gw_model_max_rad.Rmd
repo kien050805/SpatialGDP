@@ -1,6 +1,9 @@
 ---
 title: "Geographically Weighted Model (Maximum Radiance)"
 output:
+  pdf_document:
+    toc: true
+    toc_depth: '4'
   html_document:
     highlight: pygments
     theme: cerulean
@@ -9,9 +12,6 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
-  pdf_document:
-    toc: true
-    toc_depth: '4'
 editor_options:
   markdown:
     wrap: sentence
@@ -457,7 +457,8 @@ gw_bandwidth_metrics_plot <- plot_gw_bandwidth_metrics(
   bandwidth_results |> filter(holdout_R_squared > 0),
   selected_bandwidth
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 gw_bandwidth_metrics_path <- file.path(
   figure_output_dir,
@@ -483,7 +484,8 @@ holdout_actual_fitted_plot <- plot_actual_vs_fitted(
   holdout_predictions[, selected_index],
   "GW Model (Max Rad)"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_actual_fitted_path <- file.path(
   figure_output_dir,
@@ -501,6 +503,7 @@ knitr::include_graphics(holdout_actual_fitted_path)
 ```
 
 ```{r}
+# Plot training model comparison
 training_model_comparison_plot <- plot_model_comparison(
   training_data,
   training_predictions[, selected_index],
@@ -508,7 +511,8 @@ training_model_comparison_plot <- plot_model_comparison(
   "GW Model (Max Rad)",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 training_comparison_path <- file.path(
   figure_output_dir,
@@ -526,6 +530,7 @@ knitr::include_graphics(training_comparison_path)
 ```
 
 ```{r}
+# Plot holdout model comparison
 holdout_model_comparison_plot <- plot_model_comparison(
   holdout_data,
   holdout_predictions[, selected_index],
@@ -533,7 +538,8 @@ holdout_model_comparison_plot <- plot_model_comparison(
   "GW Model (Max Rad)",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_comparison_path <- file.path(
   figure_output_dir,
@@ -557,7 +563,8 @@ training_plots <- plot_residual_diagnostics(
   "GW Model (Max Rad)",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 training_diagnostics_path <- file.path(
   figure_output_dir,
@@ -581,7 +588,8 @@ holdout_plots <- plot_residual_diagnostics(
   "GW Model (Max Rad)",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_diagnostics_path <- file.path(
   figure_output_dir,

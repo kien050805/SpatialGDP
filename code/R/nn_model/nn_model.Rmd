@@ -1,9 +1,6 @@
 ---
 title: "Neural Network Model"
 output:
-  pdf_document:
-    toc: true
-    toc_depth: '4'
   html_document:
     highlight: pygments
     theme: cerulean
@@ -12,6 +9,9 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
+  pdf_document:
+    toc: true
+    toc_depth: '4'
 editor_options:
   markdown:
     wrap: sentence
@@ -138,6 +138,7 @@ where
 
 
 ```{r}
+# Model data setup
 model_data <- prepare_model_setup(regression_data)
 
 X_train <- model_data$X_train
@@ -162,6 +163,7 @@ response_sd <- model_data$response_sd
 Ordinary Least Squares (OLS) is used as a baseline reference model to evaluate predictions on both the training and holdout sets (2025). It also provides baseline performance metrics, including \(R^2\) and RMSE, for comparison with more advanced models.
 
 ```{r}
+# OLS comparison setup
 ols_comparison <- fit_ols_comparison(model_data)
 
 ols_training_predictions <- ols_comparison$training$predicted
@@ -188,6 +190,7 @@ f_{\mathrm{NN}}\left(x_{it},\,\alpha_{2021,t},\ldots,\alpha_{2024,t}\right).
 \]
 
 ```{r}
+# Neural Network training function
 fit_neural_network <- function(
   x,
   y,
@@ -417,10 +420,12 @@ write.csv(
 The vertical line and highlighted point mark the selected \(\lambda\).
 
 ```{r}
+# Plot hidden neurons metrics plots
 nn_metrics_plot <- plot_nn_metrics(
   nn_results
 )
-
+```
+```{r, include = FALSE}
 # Save and display
 nn_metrics_path <- file.path(
   figure_output_dir,
@@ -446,7 +451,8 @@ holdout_actual_fitted_plot <- plot_actual_vs_fitted(
   holdout_predictions[, selected_index],
   "Neural Network Model"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_actual_fitted_path <- file.path(
   figure_output_dir,
@@ -464,6 +470,7 @@ knitr::include_graphics(holdout_actual_fitted_path)
 ```
 
 ```{r}
+# Plot training model comparison
 training_model_comparison_plot <- plot_model_comparison(
   training_data,
   training_predictions[, selected_index],
@@ -471,7 +478,8 @@ training_model_comparison_plot <- plot_model_comparison(
   "Neural Network Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 training_comparison_path <- file.path(
   figure_output_dir,
@@ -489,6 +497,7 @@ knitr::include_graphics(training_comparison_path)
 ```
 
 ```{r}
+# Plot holdout model comparison
 holdout_model_comparison_plot <- plot_model_comparison(
   holdout_data,
   holdout_predictions[, selected_index],
@@ -496,7 +505,8 @@ holdout_model_comparison_plot <- plot_model_comparison(
   "Neural Network Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_comparison_path <- file.path(
   figure_output_dir,
@@ -520,7 +530,8 @@ training_plots <- plot_residual_diagnostics(
   "Neural Network Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 training_diagnostics_path <- file.path(
   figure_output_dir,
@@ -544,7 +555,8 @@ holdout_plots <- plot_residual_diagnostics(
   "Neural Network Model",
   "OLS"
 )
-
+```
+```{r, echo = FALSE}
 # Save and display
 holdout_diagnostics_path <- file.path(
   figure_output_dir,
