@@ -1,9 +1,6 @@
 ---
-title: "Geographically Weighted Model"
+title: "Geographically Weighted Model (Centroid)"
 output:
-  pdf_document:
-    toc: true
-    toc_depth: '4'
   html_document:
     highlight: pygments
     theme: cerulean
@@ -12,6 +9,9 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
+  pdf_document:
+    toc: true
+    toc_depth: '4'
 editor_options:
   markdown:
     wrap: sentence
@@ -354,7 +354,7 @@ training_diagnostics <- lapply(seq_along(bandwidth_grid), function(bandwidth_ind
   prepare_model_diagnostics(
     data = training_data,
     fitted = training_predictions[, bandwidth_index],
-    model_name = "GW Model",
+    model_name = "GW Model (Centroid)",
   )
 })
 
@@ -362,7 +362,7 @@ holdout_diagnostics <- lapply(seq_along(bandwidth_grid), function(bandwidth_inde
   prepare_model_diagnostics(
     data = holdout_data,
     fitted = holdout_predictions[, bandwidth_index],
-    model_name = "GW Model",
+    model_name = "GW Model (Centroid)",
   )
 })
 
@@ -391,7 +391,7 @@ bandwidth_results <- data.frame(
 # Save
 write.csv(
   bandwidth_results,
-  file.path(data_output_dir, "gw_model_bandwidth_grid_diagnostic_metrics.csv"),
+  file.path(data_output_dir, "gw_model_centroid_bandwidth_grid_diagnostic_metrics.csv"),
   row.names = FALSE
 )
 ```
@@ -408,14 +408,14 @@ opt_training_diagnostics <- prepare_model_diagnostics(
   training_data,
   training_predictions[, selected_index],
   ols_training_predictions,
-  "GW Model",
+  "GW Model (Centroid)",
   "OLS"
 )
 opt_holdout_diagnostics <- prepare_model_diagnostics(
   holdout_data,
   holdout_predictions[, selected_index],
   ols_holdout_predictions,
-  "GW Model",
+  "GW Model (Centroid)",
   "OLS"
 )
 
@@ -428,12 +428,12 @@ print(selected_bandwidth)
 # Save
 write.csv(
   opt_training_diagnostics$diagnostics,
-  file.path(data_output_dir, "gw_model_training_diagnostics.csv"),
+  file.path(data_output_dir, "gw_model_centroid_training_diagnostics.csv"),
   row.names = FALSE
 )
 write.csv(
   opt_holdout_diagnostics$diagnostics,
-  file.path(data_output_dir, "gw_model_holdout_diagnostics.csv"),
+  file.path(data_output_dir, "gw_model_centroid_holdout_diagnostics.csv"),
   row.names = FALSE
 )
 model_comparison_metrics <- bind_rows(
@@ -443,7 +443,7 @@ model_comparison_metrics <- bind_rows(
 )
 write.csv(
   model_comparison_metrics,
-  file.path(data_output_dir, "gw_model_comparison_metrics.csv"),
+  file.path(data_output_dir, "gw_model_centroid_comparison_metrics.csv"),
   row.names = FALSE
 )
 ```
@@ -460,7 +460,7 @@ gw_bandwidth_metrics_plot <- plot_gw_bandwidth_metrics(
 # Save and display
 gw_bandwidth_metrics_path <- file.path(
   figure_output_dir,
-  "gw_bandwidth_grid_metrics.png"
+  "gw_model_centroid_bandwidth_grid_metrics.png"
 )
 ggsave(
   gw_bandwidth_metrics_path,
@@ -480,13 +480,13 @@ knitr::include_graphics(gw_bandwidth_metrics_path)
 holdout_actual_fitted_plot <- plot_actual_vs_fitted(
   holdout_data,
   holdout_predictions[, selected_index],
-  "GW Model"
+  "GW Model (Centroid)"
 )
 
 # Save and display
 holdout_actual_fitted_path <- file.path(
   figure_output_dir,
-  "gw_model_holdout_actual_vs_fitted.png"
+  "gw_model_centroid_holdout_actual_vs_fitted.png"
 )
 ggsave(
   holdout_actual_fitted_path,
@@ -504,14 +504,14 @@ training_model_comparison_plot <- plot_model_comparison(
   training_data,
   training_predictions[, selected_index],
   ols_training_predictions,
-  "GW Model",
+  "GW Model (Centroid)",
   "OLS"
 )
 
 # Save and display
 training_comparison_path <- file.path(
   figure_output_dir,
-  "gw_model_training_actual_vs_fitted_comparison.png"
+  "gw_model_centroid_training_actual_vs_fitted_comparison.png"
 )
 ggsave(
   training_comparison_path,
@@ -529,14 +529,14 @@ holdout_model_comparison_plot <- plot_model_comparison(
   holdout_data,
   holdout_predictions[, selected_index],
   ols_holdout_predictions,
-  "GW Model",
+  "GW Model (Centroid)",
   "OLS"
 )
 
 # Save and display
 holdout_comparison_path <- file.path(
   figure_output_dir,
-  "gw_model_holdout_actual_vs_fitted_comparison.png"
+  "gw_model_centroid_holdout_actual_vs_fitted_comparison.png"
 )
 ggsave(
   holdout_comparison_path,
@@ -553,14 +553,14 @@ knitr::include_graphics(holdout_comparison_path)
 # Plot training diagnostic plots.
 training_plots <- plot_residual_diagnostics(
   opt_training_diagnostics$diagnostics,
-  "GW Model",
+  "GW Model (Centroid)",
   "OLS"
 )
 
 # Save and display
 training_diagnostics_path <- file.path(
   figure_output_dir,
-  "gw_model_training_residual_diagnostics.png"
+  "gw_model_centroid_training_residual_diagnostics.png"
 )
 ggsave(
   training_diagnostics_path,
@@ -577,14 +577,14 @@ knitr::include_graphics(training_diagnostics_path)
 # Plot holdout diagnostic plots.
 holdout_plots <- plot_residual_diagnostics(
   opt_holdout_diagnostics$diagnostics,
-  "GW Model",
+  "GW Model (Centroid)",
   "OLS"
 )
 
 # Save and display
 holdout_diagnostics_path <- file.path(
   figure_output_dir,
-  "gw_model_holdout_residual_diagnostics.png"
+  "gw_model_centroid_holdout_residual_diagnostics.png"
 )
 ggsave(
   holdout_diagnostics_path,
@@ -725,7 +725,7 @@ fitted_model <- local({
   )
 })
 
-model_path <- file.path(model_output_dir, "gw_model.rds")
+model_path <- file.path(model_output_dir, "gw_model_centroid.rds")
 saveRDS(fitted_model, model_path)
 ```
 
@@ -855,7 +855,7 @@ level2_prediction_data$scaled_predictions <-
 # Save prediction results
 prediction_output <- file.path(
   data_output_dir,
-  "gw_model_level2_predictions.csv"
+  "gw_model_centroid_level2_predictions.csv"
 )
 
 write.csv(
