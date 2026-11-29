@@ -1,4 +1,4 @@
-"""Build level-1 regression and 2025 level-2 prediction datasets."""
+"""Build regression and prediction datasets using centroid and max-rad coordinates."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import csv
 import unicodedata
 from collections import defaultdict
 from pathlib import Path
+from typing import Literal
 
 from utils import name_slug, read_csv
 
@@ -19,14 +20,15 @@ GRDP_PATH = INDICATORS_DIR / "vnm_GRDPpc.csv"
 LEVEL1_AREA_PATH = INDICATORS_DIR / "vnm_landUse.csv"
 LEVEL2_POPULATION_PATH = INDICATORS_DIR / "vnm_level2_population.csv"
 RADIANCE_DIR = PROJECT_ROOT / "data" / "average_radiance"
-CENTROID_DIR = PROJECT_ROOT / "data" / "centroid"
-LEVEL1_CENTROID_PATH = CENTROID_DIR / "level1_centroids.csv"
-LEVEL2_CENTROID_PATH = CENTROID_DIR / "level2_centroids.csv"
+CoordinateSource = Literal["centroid", "max_rad"]
+COORDINATE_DIRS = {
+    "centroid": PROJECT_ROOT / "data" / "centroid",
+    "max_rad": PROJECT_ROOT / "data" / "max_rad",
+}
 
 PREDICTION_YEAR = "2025"
 
 OUTPUT_DIR = PROJECT_ROOT / "data" / "training_data"
-PREDICTION_PATH = OUTPUT_DIR / "prediction_dataset.csv"
 PREDICTION_COLUMNS = (
     "name",
     "level_1",
@@ -38,7 +40,6 @@ PREDICTION_COLUMNS = (
     "latitude",
     "longitude",
 )
-REGRESSION_PATH = OUTPUT_DIR / "regression_dataset.csv"
 REGRESSION_COLUMNS = (
     "province",
     "year",
@@ -82,7 +83,7 @@ def name_key(name: str) -> str:
     return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
 
 
-def read_centroids(
+def read_coordinates(
     path: Path, province_column: str | None = None
 ) -> dict[tuple[str, ...], tuple[str, str]]:
     columns, rows = read_csv(path)
@@ -90,29 +91,42 @@ def read_centroids(
     if province_column:
         expected.add(province_column)
     if not expected.issubset(columns):
-        raise ValueError(f"Missing required centroid columns in {path}")
+        raise ValueError(f"Missing required coordinate columns in {path}")
 
-    centroids = {}
+    coordinates = {}
     for row in rows:
         key = (
             (name_key(row[province_column]), name_key(row["name"]))
             if province_column
             else (name_key(row["name"]),)
         )
-        if key in centroids:
-            raise ValueError(f"Duplicate centroid key in {path}: {key}")
+        if key in coordinates:
+            raise ValueError(f"Duplicate coordinate key in {path}: {key}")
         latitude = row["latitude"].strip()
         longitude = row["longitude"].strip()
         if not latitude or not longitude:
-            raise ValueError(f"Missing centroid coordinates in {path}: {key}")
-        centroids[key] = (latitude, longitude)
-    return centroids
+            raise ValueError(f"Missing coordinates in {path}: {key}")
+        coordinates[key] = (latitude, longitude)
+    return coordinates
 
 
-def centroid_key(name: str, province: str | None = None) -> tuple[str, ...]:
+def coordinate_key(name: str, province: str | None = None) -> tuple[str, ...]:
     if province is not None:
         return (name_key(province), name_key(name))
     return (name_key(name),)
+
+
+def coordinate_file(source: CoordinateSource, level: int) -> Path:
+    if source not in COORDINATE_DIRS:
+        raise ValueError(f"Unknown coordinate source: {source}")
+    filename = "centroids" if source == "centroid" else "max_rad"
+    return COORDINATE_DIRS[source] / f"level{level}_{filename}.csv"
+
+
+def dataset_output_path(path: Path, source: CoordinateSource) -> Path:
+    if source not in COORDINATE_DIRS:
+        raise ValueError(f"Unknown coordinate source: {source}")
+    return path.with_name(f"{path.stem}_{source}{path.suffix}")
 
 
 def number_string(value: float) -> str:
@@ -223,13 +237,15 @@ def merge_level2(
     )
 
 
-def generate_regression_dataset() -> None:
+def generate_regression_dataset(
+    coordinate_source: CoordinateSource = "centroid",
+) -> None:
     years, level1_population = read_wide_indicator(LEVEL1_POPULATION_PATH)
     grdp_years, grdp = read_wide_indicator(GRDP_PATH)
     if years != grdp_years:
         raise ValueError("GRDP and population year columns do not match")
     level1_areas = read_level1_areas(LEVEL1_AREA_PATH)
-    level1_centroids = read_centroids(LEVEL1_CENTROID_PATH)
+    level1_coordinates = read_coordinates(coordinate_file(coordinate_source, 1))
     records = []
 
     for year in years:
@@ -238,10 +254,12 @@ def generate_regression_dataset() -> None:
         )
         for province, year_values in level1_population.items():
             radiance = level1_radiance[name_key(province)]
-            centroid_key_value = centroid_key(province)
-            if centroid_key_value not in level1_centroids:
-                raise ValueError(f"Missing level-1 centroid for {province!r}")
-            latitude, longitude = level1_centroids[centroid_key_value]
+            key = coordinate_key(province)
+            if key not in level1_coordinates:
+                raise ValueError(
+                    f"Missing level-1 {coordinate_source} coordinates for {province!r}"
+                )
+            latitude, longitude = level1_coordinates[key]
             records.append(
                 {
                     "province": province,
@@ -256,13 +274,20 @@ def generate_regression_dataset() -> None:
                 }
             )
 
-    write_csv(REGRESSION_PATH, REGRESSION_COLUMNS, records)
-    print(f"Wrote {len(records)} regression observations to {REGRESSION_PATH}")
+    output_path = dataset_output_path(
+        OUTPUT_DIR / "regression_dataset.csv", coordinate_source
+    )
+    write_csv(output_path, REGRESSION_COLUMNS, records)
+    print(f"Wrote {len(records)} regression observations to {output_path}")
 
 
-def generate_prediction_dataset() -> None:
+def generate_prediction_dataset(
+    coordinate_source: CoordinateSource = "centroid",
+) -> None:
     level2_population = level2_population_by_province(LEVEL2_POPULATION_PATH)
-    level2_centroids = read_centroids(LEVEL2_CENTROID_PATH, "province")
+    level2_coordinates = read_coordinates(
+        coordinate_file(coordinate_source, 2), "province"
+    )
     province_slugs = {}
     provinces_by_slug = {}
     for province in level2_population:
@@ -293,22 +318,25 @@ def generate_prediction_dataset() -> None:
             province, population_rows, radiance_rows
         )
         for record in province_records:
-            key = centroid_key(record["name"], record["level_1"])
-            if key not in level2_centroids:
+            key = coordinate_key(record["name"], record["level_1"])
+            if key not in level2_coordinates:
                 raise ValueError(
-                    f"Missing level-2 centroid for "
+                    f"Missing level-2 {coordinate_source} coordinates for "
                     f"{record['level_1']!r} / {record['name']!r}"
                 )
-            record["latitude"], record["longitude"] = level2_centroids[key]
+            record["latitude"], record["longitude"] = level2_coordinates[key]
         unmatched_level2_population.extend((province, name) for name in unmatched_pop)
         unmatched_level2_radiance.extend((province, name) for name in unmatched_rad)
         records.extend(
             {"year": PREDICTION_YEAR, **row} for row in province_records
         )
 
-    write_csv(PREDICTION_PATH, PREDICTION_COLUMNS, records)
+    output_path = dataset_output_path(
+        OUTPUT_DIR / "prediction_dataset.csv", coordinate_source
+    )
+    write_csv(output_path, PREDICTION_COLUMNS, records)
     print(
-        f"Wrote {len(records)} level-2 prediction observations to {PREDICTION_PATH}"
+        f"Wrote {len(records)} level-2 prediction observations to {output_path}"
     )
     if unmatched_level2_population or unmatched_level2_radiance:
         print(
@@ -323,8 +351,9 @@ def generate_prediction_dataset() -> None:
 
 
 def main() -> None:
-    generate_regression_dataset()
-    generate_prediction_dataset()
+    for coordinate_source in ("centroid", "max_rad"):
+        generate_regression_dataset(coordinate_source)
+        generate_prediction_dataset(coordinate_source)
 
 
 if __name__ == "__main__":

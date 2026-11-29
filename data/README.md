@@ -49,25 +49,28 @@ The raw data are stored in `_`.
 ## Prediction dataset
 
 Run `python code/Python/prepare_training_dataset.py` from the repository root
-to generate two files under `data/training_data/`:
+to generate centroid and maximum-radiance datasets under
+`data/training_data/`:
 
-- `prediction_dataset.csv` contains level-2 units for 2025 only. It keeps
-  `name` and includes `level_1`, `year`, `population`, `total_area`,
+- `prediction_dataset_centroid.csv` contains level-2 units for 2025 using
+  centroid coordinates. `prediction_dataset_max_rad.csv` contains the same
+  observations and columns but uses the coordinates of the maximum-radiance
+  pixel. Both contain `name`, `level_1`, `year`, `population`, `total_area`,
   `mean_radiance`, `pixel_count`, `latitude`, and `longitude`. Population and
   area come from `vnm_level2_population.csv`; radiance comes from the level-2
-  2025 radiance files, and coordinates come from
-  `centroid/level2_centroids.csv`. It does not include GRDP per capita or an
-  administrative-level indicator.
+  2025 radiance files. Coordinates come from `centroid/level2_centroids.csv`
+  or `max_rad/level2_max_rad.csv`, respectively. Neither includes GRDP per
+  capita or an administrative-level indicator.
 - Level-2 names are matched using Unicode-normalized, case-insensitive exact
   names. Apostrophes in the source names use the straight form.
   Accent-stripped slugs are used only for file/directory names, never to decide
   whether two administrative units are the same. Unmatched names are printed
   for review rather than being merged based on a potentially colliding slug.
   This matching rule applies only to level 2; level-1 matching is unchanged.
-- `regression_dataset.csv` contains level-1 province-year observations for
-  2020–2025, including GRDP per capita, population, total area, mean radiance,
-  pixel count, latitude, and longitude. Coordinates come from
-  `centroid/level1_centroids.csv`; total area is sourced from `vnm_landUse.csv`.
+- `regression_dataset_centroid.csv` contains level-1 province-year observations
+  for 2020–2025 using centroid coordinates. `regression_dataset_max_rad.csv`
+  contains the same observations and columns but uses the coordinates of the
+  maximum-radiance pixel. Total area is sourced from `vnm_landUse.csv`.
 
 ## Region maps
 

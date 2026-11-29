@@ -33,3 +33,4 @@ average_radiance/
 shp_boundaries/
 viirs_pixel_radiance/
 centroid/
+max_rad/

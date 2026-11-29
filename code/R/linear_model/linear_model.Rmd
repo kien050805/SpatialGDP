@@ -65,9 +65,9 @@ source(file.path(source_dir, "model_diagnostics.R"))
 
 For this model, we will use the following training and testing datasets:
 
-* `prediction_dataset.csv`: For prediction purposes
+* `prediction_dataset_centroid.csv`: For prediction purposes
 
-* `regression_dataset.csv`: For training and regression purposes
+* `regression_dataset_centroid.csv`: For training and regression purposes
 
 * `vnm_.csv`: For constraints purposes
 
@@ -75,10 +75,10 @@ All data sets have been cleaned and contain no missing values.
 
 ```{r}
 # Regression Dataset
-regression_data <- read.csv(file.path(data_dir, "training_data/regression_dataset.csv"))
+regression_data <- read.csv(file.path(data_dir, "training_data/regression_dataset_centroid.csv"))
 
 # Prediction Dataset
-prediction_data <- read.csv(file.path(data_dir, "training_data/prediction_dataset.csv"))
+prediction_data <- read.csv(file.path(data_dir, "training_data/prediction_dataset_centroid.csv"))
 
 # National GDP totals used to constrain the regression fit
 constrained_data <- read.csv(file.path(data_dir, "_vnm_indicators/vnm_level0_gdp.csv"))

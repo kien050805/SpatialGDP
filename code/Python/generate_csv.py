@@ -14,7 +14,7 @@ from utils import name_slug, unique_level2_slugs
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-DEFAULT_RASTER_DIR = PROJECT_ROOT / "data" / "_viirs_raw",
+DEFAULT_RASTER_DIR = PROJECT_ROOT / "data" / "_viirs_raw"
 
 DEFAULT_BOUNDARY = PROJECT_ROOT / "data" / "shp_boundaries" / "level0" / "vnm_level0.shp"
 DEFAULT_PROVINCE_BOUNDARIES = (

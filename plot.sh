@@ -4,66 +4,56 @@ set -euo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$repo_root"
 
-model="${1:-}"
+models=("linear_model" "ridge_model" "gw_model" "nn_model")
 
-case "$model" in
-    linear_model)
-        csv="data/predicted_data/linear_model/linear_model_level2_predictions.csv"
-        output_dir="figures/linear_model"
+# Select models to plot.
+case "${1:-}" in
+    all)
+        selected_models=("${models[@]}")
         ;;
-
-    ridge_model)
-        csv="data/predicted_data/ridge_model/ridge_model_level2_predictions.csv"
-        output_dir="figures/ridge_model"
+    linear_model|ridge_model|gw_model|nn_model)
+        selected_models=("$1")
         ;;
-
     *)
-        echo "Usage: ./plot.sh {linear_model|ridge_model}" >&2
+        echo "Usage: ./plot.sh {all|linear_model|ridge_model|gw_model|nn_model}" >&2
         exit 1
         ;;
 esac
 
-# Create the output directory if it does not exist.
-mkdir -p "$output_dir"
+# Define plotting configurations.
+metrics=("additive_predictions" "scaled_predictions")
+provinces=("Ha Noi" "Lam Dong" "Quang Ninh" "Ho Chi Minh city")
 
-# Plot nationwide level-2 predictions.
-python code/Python/plot_regions.py \
-    --csv "$csv" \
-    --metric additive_predictions \
-    --level 2 \
-    --year 2025 \
-    --output "$output_dir/level2_${model}_additive_predictions_grdp_per_capita.png"
+# Plot each selected model.
+for model in "${selected_models[@]}"; do
+    csv="data/predicted_data/${model}/${model}_level2_predictions.csv"
+    output_dir="figures/${model}"
 
-python code/Python/plot_regions.py \
-    --csv "$csv" \
-    --metric scaled_predictions \
-    --level 2 \
-    --year 2025 \
-    --output "$output_dir/level2_${model}_scaled_predictions_grdp_per_capita.png"
+    mkdir -p "$output_dir"
 
-# Plot Ha Noi.
-python code/Python/plot_regions.py \
-    --csv "$csv" \
-    --metric additive_predictions \
-    --level 2 \
-    --province "Ha Noi" \
-    --year 2025 \
-    --output "$output_dir/ha_noi_level2_${model}_additive_predictions_grdp_per_capita.png"
+    # Plot nationwide predictions.
+    for metric in "${metrics[@]}"; do
+        python code/Python/plot_regions.py \
+            --csv "$csv" \
+            --metric "$metric" \
+            --level 2 \
+            --year 2025 \
+            --output "$output_dir/level2_${model}_${metric}_grdp_per_capita.png"
+    done
 
-# Plot Lam Dong.
-python code/Python/plot_regions.py \
-    --csv "$csv" \
-    --metric scaled_predictions \
-    --level 2 \
-    --province "Lam Dong" \
-    --year 2025 \
-    --output "$output_dir/lam_dong_level2_${model}_scaled_predictions_grdp_per_capita.png"
+    # Plot selected provinces.
+    for province in "${provinces[@]}"; do
+        metric="scaled_predictions"
 
-# Plot Ho Chi Minh City.
-python code/Python/plot_regions.py \
-    --csv "$csv" \
-    --metric scaled_predictions \
-    --level 2 \
-    --province "Ho Chi Minh city" \
-    --year 2025 \
-    --output "$output_dir/ho_chi_minh_city_level2_${model}_scaled_predictions_grdp_per_capita.png"
+        province_filename="${province// /_}"
+        province_filename="${province_filename,,}"
+
+        python code/Python/plot_regions.py \
+            --csv "$csv" \
+            --metric "$metric" \
+            --level 2 \
+            --province "$province" \
+            --year 2025 \
+            --output "$output_dir/${province_filename}_level2_${model}_${metric}_grdp_per_capita.png"
+    done
+done

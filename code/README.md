@@ -35,6 +35,9 @@ Pass script arguments after the filename as usual:
 - `viirs_pixel_radiance`: VIIRS nighttime-light radiance pixels extracted for each administrative level.
 
 - `average_radiance`: Average radiance values calculated for each administrative unit at each level.
+- `max_rad`: Coordinates of the highest-radiance VIIRS pixel for each administrative
+  unit, using the latest available year. Run `./init.sh generate_max_rad.py` to
+  generate these files.
 
 - `training_data`: Prepared datasets containing the features used for model training and prediction.
 
