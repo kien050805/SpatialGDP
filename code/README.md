@@ -10,7 +10,7 @@ To initialize the repo, start with:
 ./init.sh
 ```
 
-This will take about 15-20 minues on OSC.
+This will take about 15-20 minutes on OSC.
 
 From the repository root, run a Python script without changing directories:
 
