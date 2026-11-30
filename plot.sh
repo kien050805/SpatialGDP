@@ -58,8 +58,7 @@ for model in "${selected_models[@]}"; do
 
         # Plot selected provinces for both prediction types.
         for province in "${provinces[@]}"; do
-            province_filename="${province// /_}"
-            province_filename="${province_filename,,}"
+            province_filename=$(echo "$province" | tr '[:upper:] ' '[:lower:]_')
 
             for metric in "${metrics[@]}"; do
                 python3 code/Python/plot_regions.py \
