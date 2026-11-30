@@ -1,5 +1,10 @@
-"""Generate geographic centroids for Vietnam's prepared administrative boundaries."""
-
+"""
+Generate geographic centroids for Vietnam's prepared administrative boundaries.
+Author: Kien Le
+AI disclosure: This code was generated with the assistance of AI. 
+The author has reviewed and edited the code to ensure its accuracy and functionality.
+Last Update: 2026-11-30
+"""
 from __future__ import annotations
 
 from pathlib import Path
