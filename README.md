@@ -12,9 +12,6 @@ https://eogdata.mines.edu/products/vnl/
 ## Methods
 Image processing
 
-## Expected Timeline
-What do you expect to produce every week?
-
 ## Google Drive 
 [Google Drive link if you have any]
 

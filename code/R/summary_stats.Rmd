@@ -1,0 +1,860 @@
+---
+title: "General Statistics graphs"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: '4'
+    latex_engine: xelatex
+  html_document:
+    highlight: pygments
+    theme: cerulean
+    toc: true
+    toc_depth: 4
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+editor_options:
+  markdown:
+    wrap: sentence
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  out.width = "100%",
+  fig.align = "center",
+  dpi = 160
+)
+
+figure_output_dir <- here::here("figures/summary_stats")
+dir.create(figure_output_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+```{r libraries, include=FALSE}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(knitr)
+```
+
+## Exploratory analysis of the regression dataset
+
+The analysis uses the province-year observations in `regression_dataset.csv`.
+Summary statistics and correlations are descriptive and pool observations
+across years; repeated observations from the same province are not independent.
+
+```{r load-data}
+regression_data <- read.csv(
+  here("data/training_data/regression_dataset.csv")
+)
+
+eda_data <- regression_data %>%
+  select(province, year, grdp_per_capita, population, mean_radiance)
+
+variable_labels <- c(
+  grdp_per_capita = "GRDP per capita (million VND/person)",
+  population = "Population (thousand people)",
+  mean_radiance = "Mean nighttime-light radiance (nW/cm^2/sr)"
+)
+```
+
+### Descriptive statistics
+
+The table summarizes each measure across all province-year observations.
+
+```{r descriptive-statistics}
+summary_statistics <- bind_rows(lapply(names(variable_labels), function(variable) {
+  values <- eda_data[[variable]]
+
+  data.frame(
+    Variable = unname(variable_labels[variable]),
+    Observations = sum(!is.na(values)),
+    Mean = mean(values, na.rm = TRUE),
+    Median = median(values, na.rm = TRUE),
+    `Standard deviation` = sd(values, na.rm = TRUE),
+    Minimum = min(values, na.rm = TRUE),
+    `25th percentile` = unname(quantile(values, 0.25, na.rm = TRUE)),
+    `75th percentile` = unname(quantile(values, 0.75, na.rm = TRUE)),
+    Maximum = max(values, na.rm = TRUE),
+    check.names = FALSE
+  )
+}))
+
+kable(
+  summary_statistics,
+  digits = 2,
+  row.names = FALSE,
+  caption = "Descriptive statistics for the regression variables"
+)
+```
+
+### Pairwise correlations
+
+Pearson correlations summarize the direction and strength of the pairwise
+linear associations. They are descriptive and do not imply causation.
+
+```{r correlation-table}
+correlation_matrix <- cor(
+  eda_data[names(variable_labels)],
+  use = "pairwise.complete.obs"
+)
+
+kable(
+  correlation_matrix,
+  digits = 2,
+  caption = "Pairwise Pearson correlations"
+)
+```
+
+```{r correlation-heatmap, fig.height=5}
+correlation_data <- as.data.frame(as.table(correlation_matrix))
+names(correlation_data) <- c("Variable1", "Variable2", "Correlation")
+
+correlation_data$Variable1 <- factor(
+  correlation_data$Variable1,
+  levels = names(variable_labels),
+  labels = unname(variable_labels)
+)
+correlation_data$Variable2 <- factor(
+  correlation_data$Variable2,
+  levels = rev(names(variable_labels)),
+  labels = rev(unname(variable_labels))
+)
+
+correlation_heatmap <- ggplot(
+  correlation_data,
+  aes(Variable1, Variable2, fill = Correlation)
+) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", Correlation)), size = 4) +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1, 1)
+  ) +
+  labs(
+    title = "Pairwise correlations",
+    x = NULL,
+    y = NULL,
+    fill = "Correlation"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 25, hjust = 1),
+    panel.grid = element_blank()
+  )
+```
+
+```{r save-correlation-heatmap, include=FALSE}
+correlation_heatmap_path <- file.path(
+  figure_output_dir,
+  "summary_stats_correlation_heatmap.png"
+)
+ggsave(
+  correlation_heatmap_path,
+  correlation_heatmap,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-correlation-heatmap, echo=FALSE}
+knitr::include_graphics(correlation_heatmap_path)
+```
+
+### GRDP per capita and population
+
+Population is recorded in thousands of people. Labels identify the two
+highest and two lowest observations by either plotted variable to support
+inspection of potentially unusual province-year observations.
+
+```{r population-relationship}
+population_extremes <- bind_rows(
+  slice_max(eda_data, population, n = 2, with_ties = FALSE),
+  slice_min(eda_data, population, n = 2, with_ties = FALSE),
+  slice_max(eda_data, grdp_per_capita, n = 2, with_ties = FALSE),
+  slice_min(eda_data, grdp_per_capita, n = 2, with_ties = FALSE)
+) %>%
+  distinct(province, year, .keep_all = TRUE) %>%
+  mutate(label = paste0(province, " (", year, ")"))
+
+population_relationship <- ggplot(
+  eda_data,
+  aes(population, grdp_per_capita)
+) +
+  geom_point(alpha = 0.65, color = "#2C7FB8") +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "#D95F0E") +
+  geom_text(
+    data = population_extremes,
+    aes(label = label),
+    check_overlap = TRUE,
+    vjust = -0.6,
+    size = 3
+  ) +
+  labs(
+    title = "GRDP per capita and population",
+    x = "Population (thousand people)",
+    y = "GRDP per capita (million VND/person)"
+  ) +
+  theme_minimal()
+```
+
+```{r save-population-relationship, include=FALSE}
+population_relationship_path <- file.path(
+  figure_output_dir,
+  "summary_stats_grdp_per_capita_vs_population.png"
+)
+ggsave(
+  population_relationship_path,
+  population_relationship,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-population-relationship, echo=FALSE}
+knitr::include_graphics(population_relationship_path)
+```
+
+### GRDP per capita and mean nighttime-light radiance
+
+```{r radiance-relationship}
+radiance_extremes <- bind_rows(
+  slice_max(eda_data, mean_radiance, n = 2, with_ties = FALSE),
+  slice_min(eda_data, mean_radiance, n = 2, with_ties = FALSE),
+  slice_max(eda_data, grdp_per_capita, n = 2, with_ties = FALSE),
+  slice_min(eda_data, grdp_per_capita, n = 2, with_ties = FALSE)
+) %>%
+  distinct(province, year, .keep_all = TRUE) %>%
+  mutate(label = paste0(province, " (", year, ")"))
+
+radiance_relationship <- ggplot(
+  eda_data,
+  aes(mean_radiance, grdp_per_capita)
+) +
+  geom_point(alpha = 0.65, color = "#2C7FB8") +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "#D95F0E") +
+  geom_text(
+    data = radiance_extremes,
+    aes(label = label),
+    check_overlap = TRUE,
+    vjust = -0.6,
+    size = 3
+  ) +
+  labs(
+    title = "GRDP per capita and mean nighttime-light radiance",
+    x = "Mean nighttime-light radiance (nW/cm^2/sr)",
+    y = "GRDP per capita (million VND/person)"
+  ) +
+  theme_minimal()
+```
+
+```{r save-radiance-relationship, include=FALSE}
+radiance_relationship_path <- file.path(
+  figure_output_dir,
+  "summary_stats_grdp_per_capita_vs_mean_radiance.png"
+)
+ggsave(
+  radiance_relationship_path,
+  radiance_relationship,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-radiance-relationship, echo=FALSE}
+knitr::include_graphics(radiance_relationship_path)
+```
+
+### Variable distributions
+
+Histograms show the original measurement scales. Additional transformed
+histograms for population and radiance make their upper tails easier to inspect;
+the variables themselves remain unchanged in the data.
+
+```{r grdp-distribution}
+grdp_distribution <- ggplot(eda_data, aes(grdp_per_capita)) +
+  geom_histogram(bins = 30, fill = "#2C7FB8", color = "white") +
+  labs(
+    title = "Distribution of GRDP per capita",
+    x = "GRDP per capita (million VND/person)",
+    y = "Number of observations"
+  ) +
+  theme_minimal()
+```
+
+```{r save-grdp-distribution, include=FALSE}
+grdp_distribution_path <- file.path(
+  figure_output_dir,
+  "summary_stats_grdp_per_capita_distribution.png"
+)
+ggsave(
+  grdp_distribution_path,
+  grdp_distribution,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-grdp-distribution, echo=FALSE}
+knitr::include_graphics(grdp_distribution_path)
+```
+
+```{r population-distribution}
+population_distribution <- ggplot(eda_data, aes(population)) +
+  geom_histogram(bins = 30, fill = "#41AB5D", color = "white") +
+  labs(
+    title = "Distribution of population",
+    x = "Population (thousand people)",
+    y = "Number of observations"
+  ) +
+  theme_minimal()
+```
+
+```{r save-population-distribution, include=FALSE}
+population_distribution_path <- file.path(
+  figure_output_dir,
+  "summary_stats_population_distribution.png"
+)
+ggsave(
+  population_distribution_path,
+  population_distribution,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-population-distribution, echo=FALSE}
+knitr::include_graphics(population_distribution_path)
+```
+
+```{r population-log-distribution}
+population_log_distribution <- ggplot(eda_data, aes(population)) +
+  geom_histogram(bins = 30, fill = "#41AB5D", color = "white") +
+  scale_x_log10() +
+  labs(
+    title = "Distribution of population (log scale)",
+    x = "Population (thousand people, log10 scale)",
+    y = "Number of observations"
+  ) +
+  theme_minimal()
+```
+
+```{r save-population-log-distribution, include=FALSE}
+population_log_distribution_path <- file.path(
+  figure_output_dir,
+  "summary_stats_population_log_distribution.png"
+)
+ggsave(
+  population_log_distribution_path,
+  population_log_distribution,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-population-log-distribution, echo=FALSE}
+knitr::include_graphics(population_log_distribution_path)
+```
+
+```{r radiance-distribution}
+radiance_distribution <- ggplot(eda_data, aes(mean_radiance)) +
+  geom_histogram(bins = 30, fill = "#FDAE6B", color = "white") +
+  labs(
+    title = "Distribution of mean nighttime-light radiance",
+    x = "Mean nighttime-light radiance (nW/cm^2/sr)",
+    y = "Number of observations"
+  ) +
+  theme_minimal()
+```
+
+```{r save-radiance-distribution, include=FALSE}
+radiance_distribution_path <- file.path(
+  figure_output_dir,
+  "summary_stats_mean_radiance_distribution.png"
+)
+ggsave(
+  radiance_distribution_path,
+  radiance_distribution,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-radiance-distribution, echo=FALSE}
+knitr::include_graphics(radiance_distribution_path)
+```
+
+```{r radiance-log-distribution}
+radiance_log_distribution <- ggplot(
+  eda_data,
+  aes(log1p(mean_radiance))
+) +
+  geom_histogram(bins = 30, fill = "#FDAE6B", color = "white") +
+  labs(
+    title = "Distribution of mean radiance after log1p transformation",
+    x = "log(1 + mean radiance)",
+    y = "Number of observations"
+  ) +
+  theme_minimal()
+```
+
+```{r save-radiance-log-distribution, include=FALSE}
+radiance_log_distribution_path <- file.path(
+  figure_output_dir,
+  "summary_stats_mean_radiance_log1p_distribution.png"
+)
+ggsave(
+  radiance_log_distribution_path,
+  radiance_log_distribution,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-radiance-log-distribution, echo=FALSE}
+knitr::include_graphics(radiance_log_distribution_path)
+```
+
+### Potentially unusual observations
+
+The scatterplots label extreme province-year values for the plotted variables.
+These observations are included to guide visual review, not to designate
+errors or justify exclusion from subsequent analysis.
+
+## Exploratory analysis of the prediction dataset
+
+The current models use the 2025 level-2 centroid prediction dataset. It has no
+GRDP per-capita outcome, so this section describes predictors and observation
+characteristics only. Prediction observations are at a finer geographic level
+than the province-year regression observations, so comparisons with the
+regression data below are range checks rather than like-for-like distribution
+comparisons.
+
+```{r load-prediction-data}
+prediction_data <- read.csv(
+  here("data/training_data/prediction_dataset_centroid.csv")
+)
+
+prediction_eda <- prediction_data %>%
+  select(name, level_1, year, population, mean_radiance, pixel_count)
+
+prediction_variable_labels <- c(
+  population = "Population (people)",
+  mean_radiance = "Mean nighttime-light radiance (nW/cm^2/sr)",
+  pixel_count = "Pixel count"
+)
+
+# Regression population is stored in thousands; convert to people to match.
+training_predictors <- regression_data %>%
+  filter(year %in% 2020:2024) %>%
+  mutate(population = population * 1000)
+```
+
+### Descriptive statistics
+
+```{r prediction-descriptive-statistics}
+prediction_summary <- bind_rows(lapply(
+  names(prediction_variable_labels),
+  function(variable) {
+    values <- prediction_eda[[variable]]
+
+    data.frame(
+      Variable = unname(prediction_variable_labels[variable]),
+      Observations = sum(!is.na(values)),
+      Mean = mean(values, na.rm = TRUE),
+      Median = median(values, na.rm = TRUE),
+      `Standard deviation` = sd(values, na.rm = TRUE),
+      Minimum = min(values, na.rm = TRUE),
+      `25th percentile` = unname(quantile(values, 0.25, na.rm = TRUE)),
+      `75th percentile` = unname(quantile(values, 0.75, na.rm = TRUE)),
+      Maximum = max(values, na.rm = TRUE),
+      check.names = FALSE
+    )
+  }
+))
+
+kable(
+  prediction_summary,
+  digits = 2,
+  row.names = FALSE,
+  caption = "Descriptive statistics for the prediction dataset"
+)
+```
+
+### Predictor correlations
+
+```{r prediction-correlation-table}
+prediction_correlation_matrix <- cor(
+  prediction_eda[names(prediction_variable_labels)],
+  use = "pairwise.complete.obs"
+)
+
+kable(
+  prediction_correlation_matrix,
+  digits = 2,
+  caption = "Pairwise Pearson correlations among prediction variables"
+)
+```
+
+```{r prediction-correlation-heatmap, fig.height=5}
+prediction_correlation_data <- as.data.frame(
+  as.table(prediction_correlation_matrix)
+)
+names(prediction_correlation_data) <- c(
+  "Variable1", "Variable2", "Correlation"
+)
+
+prediction_correlation_data$Variable1 <- factor(
+  prediction_correlation_data$Variable1,
+  levels = names(prediction_variable_labels),
+  labels = unname(prediction_variable_labels)
+)
+prediction_correlation_data$Variable2 <- factor(
+  prediction_correlation_data$Variable2,
+  levels = rev(names(prediction_variable_labels)),
+  labels = rev(unname(prediction_variable_labels))
+)
+
+prediction_correlation_heatmap <- ggplot(
+  prediction_correlation_data,
+  aes(Variable1, Variable2, fill = Correlation)
+) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", Correlation)), size = 4) +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1, 1)
+  ) +
+  labs(
+    title = "Prediction-dataset predictor correlations",
+    x = NULL,
+    y = NULL,
+    fill = "Correlation"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 25, hjust = 1),
+    panel.grid = element_blank()
+  )
+```
+
+```{r save-prediction-correlation-heatmap, include=FALSE}
+prediction_correlation_heatmap_path <- file.path(
+  figure_output_dir,
+  "summary_stats_prediction_correlation_heatmap.png"
+)
+ggsave(
+  prediction_correlation_heatmap_path,
+  prediction_correlation_heatmap,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-prediction-correlation-heatmap, echo=FALSE}
+knitr::include_graphics(prediction_correlation_heatmap_path)
+```
+
+### Predictor distributions
+
+The transformed histograms use `log10(1 + value)` so zero values remain
+included while the upper tails are easier to inspect.
+
+```{r prediction-variable-distributions}
+prediction_long <- prediction_eda %>%
+  select(all_of(names(prediction_variable_labels))) %>%
+  tidyr::pivot_longer(
+    cols = everything(),
+    names_to = "variable",
+    values_to = "value"
+  ) %>%
+  mutate(
+    variable = factor(
+      variable,
+      levels = names(prediction_variable_labels),
+      labels = unname(prediction_variable_labels)
+    )
+  )
+
+prediction_variable_distributions <- ggplot(
+  prediction_long,
+  aes(value)
+) +
+  geom_histogram(bins = 30, fill = "#2C7FB8", color = "white") +
+  facet_wrap(~variable, scales = "free", ncol = 1) +
+  labs(
+    title = "Prediction-dataset predictor distributions",
+    x = NULL,
+    y = "Number of observations"
+  ) +
+  theme_minimal()
+```
+
+```{r save-prediction-variable-distributions, include=FALSE}
+prediction_variable_distributions_path <- file.path(
+  figure_output_dir,
+  "summary_stats_prediction_variable_distributions.png"
+)
+ggsave(
+  prediction_variable_distributions_path,
+  prediction_variable_distributions,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-prediction-variable-distributions, echo=FALSE}
+knitr::include_graphics(prediction_variable_distributions_path)
+```
+
+```{r prediction-log-distributions}
+prediction_log_long <- prediction_long %>%
+  mutate(value = log10(1 + value))
+
+prediction_log_distributions <- ggplot(
+  prediction_log_long,
+  aes(value)
+) +
+  geom_histogram(bins = 30, fill = "#FDAE6B", color = "white") +
+  facet_wrap(~variable, scales = "free", ncol = 1) +
+  labs(
+    title = "Prediction-dataset predictor distributions on log1p scales",
+    x = "log10(1 + value)",
+    y = "Number of observations"
+  ) +
+  theme_minimal()
+```
+
+```{r save-prediction-log-distributions, include=FALSE}
+prediction_log_distributions_path <- file.path(
+  figure_output_dir,
+  "summary_stats_prediction_log1p_distributions.png"
+)
+ggsave(
+  prediction_log_distributions_path,
+  prediction_log_distributions,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-prediction-log-distributions, echo=FALSE}
+knitr::include_graphics(prediction_log_distributions_path)
+```
+
+### Relationships among predictors
+
+Trend lines are fitted on the displayed raw scales and are descriptive only.
+
+```{r prediction-predictor-relationships}
+prediction_extremes <- bind_rows(lapply(
+  names(prediction_variable_labels),
+  function(variable) {
+    bind_rows(
+      slice_max(prediction_eda, .data[[variable]], n = 2, with_ties = FALSE),
+      slice_min(prediction_eda, .data[[variable]], n = 2, with_ties = FALSE)
+    )
+  }
+)) %>%
+  distinct(name, level_1, .keep_all = TRUE) %>%
+  mutate(label = paste0(name, " (", level_1, ")"))
+
+prediction_radiance_population_plot <- ggplot(
+  prediction_eda,
+  aes(population, mean_radiance)
+) +
+  geom_point(alpha = 0.5, color = "#2C7FB8") +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "#D95F0E") +
+  geom_text(
+    data = prediction_extremes,
+    aes(label = label),
+    check_overlap = TRUE,
+    vjust = -0.6,
+    size = 2.7
+  ) +
+  labs(
+    title = "Mean radiance and population",
+    x = "Population (people)",
+    y = "Mean nighttime-light radiance (nW/cm^2/sr)"
+  ) +
+  theme_minimal()
+
+prediction_radiance_pixel_count_plot <- ggplot(
+  prediction_eda,
+  aes(pixel_count, mean_radiance)
+) +
+  geom_point(alpha = 0.5, color = "#2C7FB8") +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "#D95F0E") +
+  geom_text(
+    data = prediction_extremes,
+    aes(label = label),
+    check_overlap = TRUE,
+    vjust = -0.6,
+    size = 2.7
+  ) +
+  labs(
+    title = "Mean radiance and pixel count",
+    x = "Pixel count",
+    y = "Mean nighttime-light radiance (nW/cm^2/sr)"
+  ) +
+  theme_minimal()
+
+prediction_population_pixel_count_plot <- ggplot(
+  prediction_eda,
+  aes(population, pixel_count)
+) +
+  geom_point(alpha = 0.5, color = "#2C7FB8") +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "#D95F0E") +
+  geom_text(
+    data = prediction_extremes,
+    aes(label = label),
+    check_overlap = TRUE,
+    vjust = -0.6,
+    size = 2.7
+  ) +
+  labs(
+    title = "Population and pixel count",
+    x = "Population (people)",
+    y = "Pixel count"
+  ) +
+  theme_minimal()
+```
+
+```{r save-prediction-relationship-plots, include=FALSE}
+prediction_radiance_population_path <- file.path(
+  figure_output_dir,
+  "summary_stats_prediction_mean_radiance_vs_population.png"
+)
+ggsave(
+  prediction_radiance_population_path,
+  prediction_radiance_population_plot,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+
+prediction_radiance_pixel_count_path <- file.path(
+  figure_output_dir,
+  "summary_stats_prediction_mean_radiance_vs_pixel_count.png"
+)
+ggsave(
+  prediction_radiance_pixel_count_path,
+  prediction_radiance_pixel_count_plot,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+
+prediction_population_pixel_count_path <- file.path(
+  figure_output_dir,
+  "summary_stats_prediction_population_vs_pixel_count.png"
+)
+ggsave(
+  prediction_population_pixel_count_path,
+  prediction_population_pixel_count_plot,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+```
+
+```{r show-prediction-radiance-population, echo=FALSE}
+knitr::include_graphics(prediction_radiance_population_path)
+```
+
+```{r show-prediction-radiance-pixel-count, echo=FALSE}
+knitr::include_graphics(prediction_radiance_pixel_count_path)
+```
+
+```{r show-prediction-population-pixel-count, echo=FALSE}
+knitr::include_graphics(prediction_population_pixel_count_path)
+```
+
+### Comparison with regression predictors
+
+The regression data contain province-level observations for 2020–2024. Their
+population is converted from thousands to people before comparing ranges.
+Prediction observations are level-2 units, so differences should be interpreted
+in light of the different geographic scale.
+
+```{r prediction-range-comparison}
+range_comparison <- bind_rows(lapply(
+  names(prediction_variable_labels),
+  function(variable) {
+    training_values <- training_predictors[[variable]]
+    prediction_values <- prediction_eda[[variable]]
+    training_range <- range(training_values, na.rm = TRUE)
+
+    data.frame(
+      Variable = unname(prediction_variable_labels[variable]),
+      `Training observations` = sum(!is.na(training_values)),
+      `Training minimum` = training_range[1],
+      `Training maximum` = training_range[2],
+      `Prediction minimum` = min(prediction_values, na.rm = TRUE),
+      `Prediction maximum` = max(prediction_values, na.rm = TRUE),
+      `Prediction values outside training range` = sum(
+        prediction_values < training_range[1] |
+          prediction_values > training_range[2],
+        na.rm = TRUE
+      ),
+      check.names = FALSE
+    )
+  }
+))
+
+kable(
+  range_comparison,
+  digits = 2,
+  row.names = FALSE,
+  caption = "Prediction and training predictor ranges"
+)
+```
+
+### Potentially unusual prediction observations
+
+The table lists the five highest and five lowest observations for each
+predictor. It is intended to identify cases for visual review, not to imply
+that these observations are errors or should be excluded.
+
+```{r prediction-extreme-observations}
+prediction_extreme_table <- bind_rows(lapply(
+  names(prediction_variable_labels),
+  function(variable) {
+    bind_rows(
+      slice_max(prediction_eda, .data[[variable]], n = 5, with_ties = FALSE) %>%
+        mutate(Extreme = "Highest"),
+      slice_min(prediction_eda, .data[[variable]], n = 5, with_ties = FALSE) %>%
+        mutate(Extreme = "Lowest")
+    ) %>%
+      transmute(
+        Variable = unname(prediction_variable_labels[variable]),
+        Extreme,
+        Observation = paste(name, "—", level_1),
+        Value = .data[[variable]]
+      )
+  }
+))
+
+kable(
+  prediction_extreme_table,
+  digits = 2,
+  row.names = FALSE,
+  caption = "Extreme predictor values for visual inspection"
+)
