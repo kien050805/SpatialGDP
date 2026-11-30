@@ -42,7 +42,7 @@ def list_rasters(raster_dir: Path) -> list[tuple[Path, str]]:
     raster_years = []
     seen_years = set()
     for raster_path in rasters:
-        match = re.search(r"npp_(\d{4})", raster_path.name, re.IGNORECASE)
+        match = re.search(r"npp(?:-j01)?_(\d{4})", raster_path.name, re.IGNORECASE)
         if not match:
             raise ValueError(f"Could not determine the year from raster name: {raster_path}")
         year = match.group(1)

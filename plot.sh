@@ -48,7 +48,7 @@ for model in "${selected_models[@]}"; do
 
         # Plot nationwide predictions.
         for metric in "${metrics[@]}"; do
-            python code/Python/plot_regions.py \
+            python3 code/Python/plot_regions.py \
                 --csv "$csv" \
                 --metric "$metric" \
                 --level 2 \
@@ -62,7 +62,7 @@ for model in "${selected_models[@]}"; do
             province_filename="${province_filename,,}"
 
             for metric in "${metrics[@]}"; do
-                python code/Python/plot_regions.py \
+                python3 code/Python/plot_regions.py \
                     --csv "$csv" \
                     --metric "$metric" \
                     --level 2 \

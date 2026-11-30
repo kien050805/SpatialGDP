@@ -6,7 +6,7 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 python_dir="${repo_root}/code/Python"
 
 run_python() {
-    python "${python_dir}/$1" "${@:2}"
+    python3 "${python_dir}/$1" "${@:2}"
 }
 
 if [[ $# -eq 0 ]]; then
