@@ -6,18 +6,18 @@ This folder contains source data, processed spatial data, statistical data, and 
 
 ```text
 data/
-├── _viirs_raw/                   # Raw VIIRS nighttime light raster files
-├── _vnm_admin_boundaries/         # Source administrative boundary data
-├── _vnm_district_boundaries/      # Source lower-level boundary data
-├── _vnm_indicators/               # Source population and economic indicators
-├── _ref/                          # Reference documents
+├── _viirs_raw/                     # Raw VIIRS nighttime light raster files
+├── _vnm_admin_boundaries/          # Source administrative boundary data
+├── _vnm_district_boundaries/       # Source lower-level boundary data
+├── _vnm_indicators/                # Source population and economic indicators
+├── _ref/                           # Reference documents
 ├── shp_boundaries/                 # Generated administrative boundaries
 ├── viirs_pixel_radiance/           # Generated VIIRS radiance pixels
 ├── average_radiance/               # Generated average radiance data
 ├── max_rad/                        # Generated maximum-radiance pixel coordinates
 ├── centroid/                       # Generated administrative centroids
 ├── training_data/                  # Model-ready datasets
-└── predicted_data/                  # Model predictions
+└── predicted_data/                 # Model predictions
 ```
 
 ## Data Sources

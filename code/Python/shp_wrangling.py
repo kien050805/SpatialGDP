@@ -2,7 +2,7 @@
 Wrangling all shp files for consistency and usability. This includes:
 - Preparing level-0 (country) boundaries
 - Preparing level-1 (province) boundaries
-- Preparing level-2 (district) boundaries
+- Preparing level-2 (commune) boundaries
 
 This script only apply for the data provided in the repository.
 Author: Kien Le
