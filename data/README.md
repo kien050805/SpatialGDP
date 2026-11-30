@@ -1,105 +1,104 @@
 # Data Folder
 
-Extracted yearly VIIRS pixel CSV files are stored in `viirs_pixel_radiance/`.
-Average radiance CSVs, with the same administrative-level and year structure,
-are stored in `average_radiance/`.
-Level-1 pixels are stored under `viirs_pixel_radiance/level1/<year>/`, and
-level-2 pixels under `viirs_pixel_radiance/level2/<province_slug>/<year>/`.
-Boundary shapefiles are stored in `vnm_admin_boundaries.shp/` and `vnm_district_boundaries/`
-Prepared Vietnam boundaries are stored in `shp_boundaries/`:
-`level0/vnm_level0.shp` for the national boundary and
-`level1/vnm_level1.shp` for provincial boundaries. Level-2 boundaries are
-organized by province/city under `shp_boundaries/level2/<province_slug>/`.
-Reference documents are in `ref/`.
+This folder contains source data, processed spatial data, statistical data, and model-ready datasets used in the project. Source data are stored in directories prefixed with `_`, while processed data and generated datasets are organized by their respective data types.
 
+## Repository Structure
 
-VIIRS Nighttime Light: https://eogdata.mines.edu/products/vnl/
+```text
+data/
+├── _viirs_raw/                   # Raw VIIRS nighttime light raster files
+├── _vnm_admin_boundaries/         # Source administrative boundary data
+├── _vnm_district_boundaries/      # Source lower-level boundary data
+├── _vnm_indicators/               # Source population and economic indicators
+├── _ref/                          # Reference documents
+├── shp_boundaries/                 # Generated administrative boundaries
+├── viirs_pixel_radiance/           # Generated VIIRS radiance pixels
+├── average_radiance/               # Generated average radiance data
+├── max_rad/                        # Generated maximum-radiance pixel coordinates
+├── centroid/                       # Generated administrative centroids
+├── training_data/                  # Model-ready datasets
+└── predicted_data/                  # Model predictions
+```
 
-* Working on Annual VNL V2. Because it is derived from Monthly DNB. The procedure is described in VNL_v22_readme_20230707.pptx
+## Data Sources
 
+### VIIRS Nighttime Light
 
-VNM Boundaries: https://data.humdata.org/dataset/cod-ab-vnm
-Lowest level boundaries: https://gis.vn/don-vi-hanh-chinh-viet-nam
+- **Source:** [Earth Observation Group (EOG)](https://eogdata.mines.edu/products/vnl/)
+- This project uses Annual VNL V2, derived from monthly Day/Night Band (DNB) observations. The processing procedure is described in `VNL_v22_readme_20230707.pptx`.
 
-* The `vnm_admin0` file contains the national geometry; `vnm_admin1` contains provincial geometry.
+### Administrative Boundaries
 
-* Curly apostrophes in source shapefile and level-2 population names have been
-  replaced with straight apostrophes.
+- **National and provincial boundaries:** [Humanitarian Data Exchange (HDX)](https://data.humdata.org/dataset/cod-ab-vnm)
+- **Lower-level boundaries:** [GIS.vn](https://gis.vn/don-vi-hanh-chinh-viet-nam)
 
-Vietnam National Statistics Office: 
-* https://www.nso.gov.vn/en/statistical-data/#: All Statistical data
-* https://www.nso.gov.vn/en/national-accounts/ : National level statistical data
-* Why there is not GRDP by province? https://www.nso.gov.vn/en/other-news/2019/11/since-2017-localities-not-to-self-calculate-grdp/
+The source files include national (`vnm_admin0`) and provincial (`vnm_admin1`) geometries. Lower-level administrative boundaries are obtained from GIS.vn.
 
+Following Resolution No. 202/2025/QH15, dated June 12, 2025, Vietnam's provincial-level administrative structure consists of 34 units: 28 provinces and 6 centrally governed cities.
 
+### Population and Economic Data
 
-* Here is where we retrieve the GDP of Vietnam, in addition to population by region, GRDP per capita.
+Population and economic statistics are collected from the Vietnam National Statistics Office (NSO) and supplemented by provincial statistical yearbooks.
 
+- [NSO Statistical Data](https://www.nso.gov.vn/en/statistical-data/): General statistical data.
+- [NSO National Accounts](https://www.nso.gov.vn/en/national-accounts/): National-level economic statistics.
+- [Why provinces no longer calculate GRDP independently](https://www.nso.gov.vn/en/other-news/2019/11/since-2017-localities-not-to-self-calculate-grdp/): Explanation of the GRDP calculation arrangement since 2017.
 
-* Note: Resolution No. 202/2025/QH15, dated June 12, 2025, reduced the total number of provincial-level administrative units nationwide to 34 provinces and centrally governed municipalities, consisting of 28 provinces and 6 centrally governed cities.
+These sources are used to retrieve national GDP, regional population, provincial GRDP per capita, and other relevant indicators. Provincial statistics are supplemented by statistical yearbooks where necessary. For example, Hanoi Statistical Yearbook, Table 15, provides population data from 2020–2025.
 
-For provinces level:
-Ex: Nien Giam Thong Ke Hanoi, Table 15 is population from 2020-2025
+The administrative changes in 2025 are also referenced in [Official Letter No. 2896/BNV-CQDP](https://thuvienphapluat.vn/cong-van/Bo-may-hanh-chinh/Cong-van-2896-BNV-CQDP-2025-cung-cap-thong-tin-danh-muc-du-kien-don-vi-hanh-chinh-cap-xa-moi-658752.aspx).
 
-https://thuvienphapluat.vn/cong-van/Bo-may-hanh-chinh/Cong-van-2896-BNV-CQDP-2025-cung-cap-thong-tin-danh-muc-du-kien-don-vi-hanh-chinh-cap-xa-moi-658752.aspx#
+## Prepared Data
 
+The following directories are generated by running `./init.sh` from the repository root:
 
-The raw data are stored in `_`.
+- `shp_boundaries/`: Processed administrative boundary shapefiles organized by administrative level.
+- `viirs_pixel_radiance/`: Extracted VIIRS radiance pixels organized by administrative level and year.
+- `average_radiance/`: Average radiance values calculated for each administrative unit.
+- `max_rad/`: Coordinates of the highest-radiance VIIRS pixel for each administrative unit, using the latest available year.
+- `centroid/`: Geographic coordinates of administrative centroids at different administrative levels.
+- `training_data/`: Prepared regression and prediction datasets used for model training and prediction.
 
-## Prediction dataset
+### Administrative Boundaries
 
-Run `python code/Python/prepare_training_dataset.py` from the repository root
-to generate centroid and maximum-radiance datasets under
-`data/training_data/`:
+Prepared administrative boundary shapefiles are stored in `shp_boundaries/`:
 
-- `prediction_dataset_centroid.csv` contains level-2 units for 2025 using
-  centroid coordinates. `prediction_dataset_max_rad.csv` contains the same
-  observations and columns but uses the coordinates of the maximum-radiance
-  pixel. Both contain `name`, `level_1`, `year`, `population`, `total_area`,
-  `mean_radiance`, `pixel_count`, `latitude`, and `longitude`. Population and
-  area come from `vnm_level2_population.csv`; radiance comes from the level-2
-  2025 radiance files. Coordinates come from `centroid/level2_centroids.csv`
-  or `max_rad/level2_max_rad.csv`, respectively. Neither includes GRDP per
-  capita or an administrative-level indicator.
-- Level-2 names are matched using Unicode-normalized, case-insensitive exact
-  names. Apostrophes in the source names use the straight form.
-  Accent-stripped slugs are used only for file/directory names, never to decide
-  whether two administrative units are the same. Unmatched names are printed
-  for review rather than being merged based on a potentially colliding slug.
-  This matching rule applies only to level 2; level-1 matching is unchanged.
-- `regression_dataset_centroid.csv` contains level-1 province-year observations
-  for 2020–2025 using centroid coordinates. `regression_dataset_max_rad.csv`
-  contains the same observations and columns but uses the coordinates of the
-  maximum-radiance pixel. Total area is sourced from `vnm_landUse.csv`.
+- `level0/vnm_level0.shp`: National boundary.
+- `level1/vnm_level1.shp`: Provincial boundaries.
+- `level2/<province_slug>/`: Level-2 administrative boundaries organized by province or city.
 
-## Region maps
+Source boundary files are stored in `_vnm_admin_boundaries/` and `_vnm_district_boundaries/`. Curly apostrophes in source shapefile names and level-2 population data have been replaced with straight apostrophes to ensure consistent name matching.
 
-`python code/Python/plot_regions.py` plots the default level-2 predicted GRDP
-per-capita values from `data/predicted_data/level2_grdp_pc_predictions.csv`
-using the prepared boundaries in `data/shp_boundaries/`. Figures are saved to
-`figures/` by default.
+### VIIRS Radiance Pixels
 
-Level-2 predictions are calibrated so that, for each province, the sum of
-`predicted_grdp_per_capita * population` equals the province's 2025 GRDP per
-capita times its province-level population from `vnm_population.csv`. The
-province population is stored in thousands in that source and is converted to
-people for the constraint. The generated prediction CSV includes this total in
-`province_population_2025`.
+Extracted yearly VIIRS radiance pixel CSV files are stored in `viirs_pixel_radiance/`. Level-1 pixels are organized under `viirs_pixel_radiance/level1/<year>/`, while level-2 pixels are stored in `viirs_pixel_radiance/level2/<province_slug>/<year>/`.
 
-Use `--level 1` or `--level 2` to choose provincial or district/commune
-boundaries, `--metric <column>` to select a numeric CSV column (for example,
-`population`), and `--csv <path>` to select another dataset. `--year <year>`
-filters a dataset with multiple years. If the input column names are not
-recognized automatically, use `--name-column` and, for level 2, `--province-column`.
-Use `--province <name>` to plot a single province's level-2 units (for example,
-`--province "Ho Chi Minh City"`). Use `--output <path>` to choose a different
-output file.
+### Average Radiance
 
-## Administrative centroids
+Average radiance CSV files are stored in `average_radiance/`, following the same administrative-level and year structure as the extracted radiance pixels.
 
-Run `python code/Python/generate_centroid.py` to calculate centroids from the
-prepared boundaries in `data/shp_boundaries/`. It writes
-`level0_centroids.csv`, `level1_centroids.csv`, and `level2_centroids.csv` to
-`data/centroid/`. Coordinates are output as latitude and longitude in
-EPSG:4326; centroid calculations use the equal-area EPSG:6933 projection.
-Level-2 rows include their province name because unit names may repeat.
+### Maximum-Radiance Pixel Coordinates
+
+Maximum-radiance pixel coordinates are stored in `max_rad/`. These coordinates identify the highest-radiance pixel for each administrative unit using the latest available year.
+
+### Administrative Centroids
+
+Centroid coordinates are stored in `centroid/`. These files contain the geographic coordinates of administrative units at different levels.
+
+### Training Datasets
+
+Regression and prediction datasets are generated as part of `./init.sh` and stored in `data/training_data/`.
+
+- `prediction_dataset_centroid.csv` and `prediction_dataset_max_rad.csv`: Level-2 units for 2025 using centroid or maximum-radiance pixel coordinates, respectively. These datasets exclude `GRDP_pc` because they are used for prediction after model fitting.
+
+- `regression_dataset_centroid.csv` and `regression_dataset_max_rad.csv`: Level-1 province-year observations for 2020–2025 using centroid or maximum-radiance pixel coordinates, respectively. These datasets include `GRDP_pc` as the response variable.
+
+Level-2 names are matched using Unicode-normalized, case-insensitive exact names. Accent-stripped slugs are used only for file and directory names, not for matching administrative units. Unmatched names are printed for review. This matching rule applies only to level 2; level-1 matching is unchanged.
+
+## Estimated Data
+
+- `predicted_data/`: Predicted level-2 GRDP per capita for each commune in 2025, estimated using different models.
+
+## Reference Documents
+
+Reference documents and supporting materials are stored in `_ref/`.
