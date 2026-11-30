@@ -4,7 +4,7 @@
 Application of NPP-VIIRS Nighttime Light Imagery for GDP Spatialization and Economic Differences in Vietnam
 
 ## Research Question
-This project aims to investigate how NPP-VIIRS nighttime light imagery can be used to spatialize economic activity and identify regional economic differences in Vietnam. The main question is whether nighttime light intensity can serve as a useful proxy for GDP and provide a more detailed representation of economic activity across different regions. The project will use nighttime light imagery from the Earth Observation Group’s VIIRS nighttime light dataset, available from the Earth Observation Group, along with regional economic data, such as GDP by province or region. While GDP provides an important measure of economic activity, aggregated GDP statistics can obscure differences between regions and provide limited information about the geographic distribution of economic production. By analyzing the spatial distribution of nighttime lights and comparing it with regional GDP, this project will evaluate whether nighttime imagery can reveal patterns of economic activity that traditional GDP statistics may overlook. The results could also help identify geographic factors associated with regional economic differences, such as rivers, elevation, transportation networks, and urbanization. More broadly, this research could demonstrate how remotely sensed data can complement traditional economic statistics and provide researchers and policymakers with a more detailed understanding of regional economic development in Vietnam.
+This project investigate how nighttime light imagery can be used to estimate and spatialize GRDP per capita in Vietnam. The main research question is whether nighttime light intensity can serve as a useful proxy for GRDP per capita and provide a more detailed representation of the spatial distribution of economic activity across different regions. This project uses nighttime light imagery from the Earth Observation Group’s VIIRS nighttime light dataset, along with regional economic data, including provincial GRDP per capita. While GRDP per capita provides an important measure of regional economic development, aggregated provincial statistics can obscure differences in the spatial distribution of economic activity within each province. By analyzing the spatial distribution of nighttime lights and comparing it with provincial GRDP per capita, this project aims to develop models for estimating GRDP per capita at a finer administrative level, providing a more detailed representation of regional economic activity than traditional statistical data alone. This research aims to demonstrate how remotely sensed data can complement traditional economic statistics and provide researchers and policymakers with a more detailed understanding of regional economic development in Vietnam.
 
 ## Data Sources
 
@@ -16,10 +16,9 @@ This project aims to investigate how NPP-VIIRS nighttime light imagery can be us
 
 ## Methods
 
-The workflow begins with Python-based preprocessing of VIIRS nighttime light imagery and Vietnam administrative boundaries. Radiance data are extracted and aggregated at different administrative levels, then combined with population, GRDP per capita, land area, and spatial coordinates to construct model-ready datasets.
+Python is used to preprocess VIIRS nighttime light imagery and Vietnam administrative boundaries. Radiance pixels are extracted and aggregated at different administrative levels. Administrative centroids and maximum-radiance pixel coordinates are also generated. These data are then combined with population, GRDP per capita, land area, and spatial coordinates to construct model-ready datasets. Python scripts also support spatial visualization of extracted pixels and regional indicators.
 
-R Markdown is used for exploratory data analysis, model fitting, evaluation, and spatial prediction. Several modeling approaches are implemented and compared, including linear regression, constrained linear regression, ridge regression, neural networks, and geographically weighted regression (GWR). The resulting predictions are used to estimate and visualize GRDP per capita at the lower administrative level.
-
+R Markdown is used for exploratory data analysis, model fitting, evaluation, and prediction. Several modeling approaches are implemented and compared, including linear regression, constrained linear regression, ridge regression, geographically weighted regression, and neural networks. The resulting models are used to estimate GRDP per capita at the level-2 administrative level, producing level-2 GRDP per capita estimates.
 ## Repository Structure
 
 Each major directory contains its own README documenting its internal structure and contents.
@@ -44,13 +43,14 @@ Each major directory contains its own README documenting its internal structure 
 - **`plot.sh`**: Generates level-2 prediction maps for model outputs.
 - **`R.Rproj`**: RStudio project file for the repository.
 
+
 ## Getting Started
 
 ### 1. Download VIIRS Nighttime Light Data
 
-Download the Annual VNL V2 data (`.tif` files) from the [official source](https://eogdata.mines.edu/products/vnl/) or the [provided Google Drive folder](https://drive.google.com/drive/folders/1q0Urdw-IS8kwAInWTvprRK7FgzrEvgaM?usp=sharing).
+Download the Annual VNL V2 data (`.tif` files) from the [official source](https://eogdata.mines.edu/products/vnl/) or the [Google Drive folder](https://drive.google.com/drive/folders/1q0Urdw-IS8kwAInWTvprRK7FgzrEvgaM?usp=sharing).
 
-Place the downloaded files in `data/_viirs_raw/` and unzip them if necessary.
+Place the files in `data/_viirs_raw/` and unzip them if necessary.
 
 ### 2. Initialize the Project
 
@@ -60,28 +60,58 @@ From the repository root, run:
 ./init.sh
 ```
 
-This initializes the project data by preprocessing the downloaded VIIRS files. Other required datasets are already included in the repository.
+This preprocesses the VIIRS data and initializes the project datasets. The initialization process takes approximately 20 minutes when run on the Ohio Super Computer.
 
-### 3. Generate Maps
+Other required datasets are already included in the repository.
 
-**Nighttime light pixel maps:**
+### 3. Generate Radiance Maps
+
+<details>
+<summary><strong>Nighttime light pixel maps</strong></summary>
 
 ```bash
 ./init.sh plot_pixels.py --level <level> --province "<name>" --year <year>
 ```
 
-The latest available year is used by default. Use `--level 0`, `--level 1`, or `--level 2` to select national, provincial, or level-2 boundaries, respectively. Levels 0 and 1 use the national level-0 pixel CSV, while level 2 uses level-1 province pixel CSVs, optionally filtered by `--province "<name>"`. This ensures the plotted pixels align with the selected boundary scope. Use `--year` to select a different year and `--output` to specify the output path.
+- `--level`: `0` (national), `1` (provincial), or `2` (commune).
+- `--province`: Optionally select a province when plotting level-2 boundaries.
+- `--year`: Select the year to plot. The latest available year is used by default.
+- `--output`: Optionally specify the output figure path.
 
-**GRDP and prediction maps:**
+Levels 0 and 1 use the national level-0 pixel CSV, while level 2 uses level-1 province pixel CSVs. This ensures pixels align with the selected boundary scope.
+
+</details>
+
+<details>
+<summary><strong>GRDP and prediction maps</strong></summary>
 
 ```bash
 ./init.sh plot_regions.py --csv <csv_path> --metric <metric> --level <level> --province "<name>" --year <year>
 ```
 
-The input CSV must contain administrative unit names and the numeric indicator to visualize. Use `--csv` to specify the input file, `--metric` to select the column, and `--level 1` or `--level 2` to select provincial or level-2 boundaries. For level 2, `--province "<name>"` can be used to restrict the map to a single province. Use `--year` to filter the data and `--output` to specify the output path. Maps are saved in `figures/` by default.
+- `--csv`: Input CSV containing administrative unit names and numeric indicators.
+- `--metric`: Column to visualize.
+- `--level`: `1` (provincial) or `2` (commune).
+- `--province`: Optionally restrict level-2 maps to a single province.
+- `--year`: Select the year to plot.
+- `--output`: Optionally specify the output figure path.
 
-### 4. R Analysis
+Maps are saved in `figures/` by default.
 
-The repository includes regression and prediction datasets, along with knitted PDF and HTML documents for documenting the R analyses. These documents can be knitted without running the initialization step.
+</details>
 
-For more detailed instructions on individual components, refer to the README files in their respective directories.
+### 4. Generate Model Prediction Maps
+
+The repository includes maps of the level-2 predictions generated by the models. To regenerate these maps, run:
+
+```bash
+./plot.sh all
+```
+
+This generates maps for all supported models. To generate maps for an individual model, replace `all` with `linear_model`, `ridge_model`, `gw_model`, or `nn_model`.
+
+### 5. R Analysis
+
+The repository includes knitted PDF and HTML reports for the R analyses. Since the regression and prediction datasets are provided in the repository, the R Markdown reports can be run without executing the initialization processes.
+
+Refer to the README files within individual directories for more detailed instructions and documentation.
