@@ -49,12 +49,13 @@ regression_data <- read.csv(
 )
 
 eda_data <- regression_data %>%
-  select(province, year, grdp_per_capita, population, mean_radiance)
+  select(province, year, grdp_per_capita, population, mean_radiance, pixel_count)
 
 variable_labels <- c(
   grdp_per_capita = "GRDP per capita (million VND/person)",
   population = "Population (thousand people)",
-  mean_radiance = "Mean nighttime-light radiance (nW/cm^2/sr)"
+  mean_radiance = "Mean nighttime-light radiance (nW/cm^2/sr)",
+  pixel_count = "Pixel count"
 )
 ```
 
