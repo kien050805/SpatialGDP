@@ -128,21 +128,21 @@ An important consideration for this study is the recent change in Vietnam's prov
 
 This study draws on three data sources. First, GRDP per capita, the primary indicator of this study, is obtained from the National Statistics Office of Vietnam (NSO), covering the period from 2020 to 2025.~\textcite{NSO:stats-yearbook-2025} also provides general statistics on national GDP, regional GRDP per capita, population, and population density across Vietnam. Second, nighttime light (NTL) data are obtained from the \emph{Earth Observation Group} (EOG) and are derived from VIIRS observations collected aboard the Suomi NPP satellite, part of the \emph{Joint Polar Satellite System} (JPSS). The dataset covers the period from 2012 to 2025~\parencite{elv-zhi-gho:VIIRS-2012-2019}. Third, administrative boundary shapefiles are obtained from the Humanitarian Data Exchange (HDX), a data-sharing platform supported by the \emph{United Nations Office for the Coordination of Humanitarian Affairs} (OCHA). According to the dataset documentation, the administrative boundaries incorporate updates based on official Vietnamese government decrees. For commune-level administrative boundaries, this study additionally uses shapefiles obtained from \href{https://gis.vn/}{GIS.vn}, a Vietnamese geospatial platform and community resource.
 
-\subsubsection{National Statistics Office of Vietnam}
+\subsubsection{Gross Regional Domestic Product per capita and Population}
 
 GRDP per capita data for the 34 provinces and centrally governed municipalities in Vietnam, covering the period from 2020 to 2025, were obtained from the \emph{Statistical Yearbook of Viet Nam 2025}. The yearbook is an annual publication issued by the National Statistics Office of Vietnam (NSO) and is available through its official website (\href{https://www.nso.gov.vn/}{www.nso.gov.vn}). The 2025 edition is the first to report GRDP per capita under Vietnam's revised provincial administrative classification, whereas previous editions used the former classification. All figures are reported in constant local currency values, with 2010 as the base year, to account for inflation and enable comparisons over time.
 
 Population data are available at the provincial level through~\textcite{NSO:stats-yearbook-2025}, which reports population estimates and population density for each province. Although commune-level population statistics are also published in individual provincial statistical yearbooks, these publications were not accessible for this study. Therefore, commune-level population data were instead obtained from the administrative restructuring documented in Official Dispatch No. 2896/BNV-CQ\DJ{}P, issued by the Ministry of Home Affairs of Vietnam on 27 May 2025. Population data at both geographic levels are incorporated into the analysis.
 
-\subsection{Nighttime Light data preprocessing}
+\subsubsection{Mean Nighttime Light radiance}
 
 This study uses the Annual VNL V2 dataset covering 2020--2025, which is processed to reduce the effects of outliers and temporary light sources \parencite{elv-zhi-gho:VIIRS-2012-2019}. The data are provided in GeoTIFF format, with radiance values expressed in $\text{nW}/\text{cm}^2/\text{sr}$. This study uses the average monthly radiance product with background masking, applying both cloud-mask and stray-light-removal configurations. The dataset is referenced to the geographic coordinate system EPSG:4326 (WGS 84) and has a spatial resolution of 15 arc-seconds, equivalent to approximately 500 m at the Equator.
 
 The NTL data are clipped to Vietnam's administrative boundaries using the administrative boundary dataset described earlier. Radiance values are then extracted from all pixels within the national boundary. The pixel-level NTL data are subsequently spatially aggregated by taking the mean to the corresponding administrative units at both the provincial and commune levels. The resulting distributions are summarized in Tables~\ref{tab:reg_stats} and~\ref{tab:pred_stats}. The commune-level radiance values exhibit substantial deviations from the provincial-level distribution. To mitigate the effects of the highly skewed distribution of radiance values, the mean radiance variable is transformed, when needed, using the natural logarithm of one plus mean radiance:
 
-\[
+$$
 \log(1 + \texttt{mean\_radiance}).
-\]
+$$
 \subsection{Economic Activity and Potential Outliers}
 
 The spatial distribution of NTL radiance across Vietnam in 2025 is shown in Figure~\ref{fig:level1_viirs_radiance_2025}. Nighttime illumination is particularly concentrated in the Red River Delta surrounding Hanoi and the lowland areas of southern Vietnam around Ho Chi Minh City. However, several other regions also exhibit high radiance levels despite being located outside the country's major urban centers.
@@ -163,60 +163,102 @@ Quang Ninh recorded the highest GRDP per capita in Vietnam in 2025, at 261.2 mil
     \label{fig:quang_ninh_google_maps}
 \end{figure}
 
-Another potentially unusual case is Lam Dong, where dragon fruit cultivation is an important agricultural activity. Dragon fruit farmers use artificial lighting at night to stimulate flowering and fruit production. These illuminated agricultural areas can be observed in Figure~\ref{fig:level1_viirs_radiance_2025}. Such agricultural lighting can generate substantial nighttime radiance, even though the province does not have an equally high level of economic output per capita. In 2025, Lam Dong recorded a GRDP per capita of 105.2 million VND (approximately USD 4,025). Therefore, nighttime illumination from agricultural production may contribute to unusually high radiance values in some parts of the province, potentially creating outliers in the relationship between NTL radiance and GRDP per capita.
+Another potentially unusual case is Lam Dong, where dragon fruit cultivation is an important agricultural activity. Dragon fruit farmers use artificial lighting at night to stimulate flowering and fruit production. These illuminated agricultural areas can be observed in Figure~\ref{fig:level1_viirs_radiance_2025}. Such agricultural lighting can generate substantial NTL radiance, even though the province does not have an equally high level of economic output per capita. In 2025, Lam Dong recorded a GRDP per capita of 105.2 million VND (approximately USD 4,025). Therefore, nighttime illumination from agricultural production may contribute to unusually high radiance values in some parts of the province, potentially creating outliers in the relationship between NTL radiance and GRDP per capita.
 
 \section{Methods}
 \label{sec:methods}
 
-The procedure for spatializing GDP consists of two steps. First, I will develop and evaluate predictive models at the provincial level using NTL and population data. The model predictions will then be validated against observed provincial GRDP figures to compare alternative modeling approaches and identify the model that provides the most accurate estimates of provincial GDP. Second, after selecting the optimal model based on its provincial level predictive performance, I will apply the same model specification to NTL and population data at the commune level within each province. This allows the estimated provincial GDP to be further disaggregated among individual communes based on their observed NTL and population. In this way, the provincial level model serves as the basis for generating commune level GRDP estimates, providing a much finer spatial representation of economic activity than is available in standard statistical reports.
+The procedure for spatializing GRDP consists of two main stages. The first stage involves model development and evaluation at the provincial level, using NTL radiance, population and pixel count data as explanatory variables. The predictive models are trained using provincial observations from 2020 to 2024, while data from 2025 are reserved for evaluating their predictive performance. The resulting predictions are compared with the reported provincial GRDP figures to assess the accuracy of alternative modeling approaches and identify the model that provides the most reliable estimates.
 
-In order to evaluate the predictive power of these models, I will use the temporal holdout approach. Data from 2020 to 2024 will be used as the training set, while data from 2025 will be reserved as the testing set. The model will be trained using the training dataset, and then be applied to the previously unseen 2025 data. Its predictive performance will be evaluated using R-squared and MSE by comparing the predicted provincial GDP values with the reported 2025 GRDP values. Because the 2025 data are not used during model training or hyperparameter selection, this temporal holdout approach provides an independent assessment of how well the models generalize to a new year and helps reduce the risk of overfitting.
+In the second stage, the selected model is refitted using the complete provincial dataset from 2020 to 2025 and applied to NTL radiance and population data at the commune level. This allows the provincial-level relationship between economic output, NTL radiance, and population to be extended to a finer geographic resolution. The resulting commune-level predictions are then adjusted to ensure that their population-weighted aggregate is consistent with the corresponding reported provincial GRDP. This process disaggregates provincial GRDP estimates among individual communes based on their observed characteristics, providing a more detailed spatial representation of economic activity than is available from standard provincial statistical reports.
 
-The predictive models use three explanatory variables: the mean nighttime light radiance within each region, the population of the corresponding region, and the number of pixels representing its geographic area. The number of pixels is used as a proxy for regional area rather than relying on officially reported area figures, which may contain measurement inaccuracies or inconsistencies. Although pixel counts may also introduce some degree of measurement error, they provide a more consistent and spatially representative approximation of regional area in the context of this study.
+\subsection{Preliminary}
 
-\subsection{Predictive models}
+For convenience, the national, provincial, and commune administrative levels are referred to as Level 0, Level 1, and Level 2, respectively. The following notation is used throughout the model formulations:
 
-For convenience, we refer to the national, provincial, and commune levels as Level 0, Level 1, and Level 2, respectively. For each model, define the following notation:
 \begin{itemize}
-    \item \(y \in \mathbb{R}^n\): the vector of observed outcomes, representing GRDP per capita.
-    \item \(x_i \in \mathbb{R}^3\): the vector of standardized explanatory variables for observation \(i\), comprising \texttt{mean\_radiance}, \texttt{population}, and \texttt{pixel\_count}.
-    \item \(P_i\): the population associated with observation \(i\) at the corresponding administrative level.
-    \item \(a \in \mathbb{R}\): the specified aggregate GDP or GRDP at the corresponding administrative level.
+    \item $y \in \mathbb{R}^n$: the vector of observed outcomes, representing GRDP per capita.
+    \item $x_i \in \mathbb{R}^3$: the vector of standardized explanatory variables for observation $i$, comprising \texttt{mean\_radiance}, \texttt{population}, and \texttt{pixel\_count}.
+    \item $P_i \in \mathbb{R}_{+}$: the population associated with observation $i$ at the corresponding administrative level.
+    \item $a_t \in \mathbb{R}_{+}$: the reported aggregate GDP or GRDP at the corresponding administrative level in year $t$.
 \end{itemize}
 
-\subsubsection{Ordinary Least Squares}
+\subsection{Model Development and Evaluation}
+
+\subsubsection{Explanatory Variables}
+
+The predictive models use three explanatory variables: mean NTL radiance, population, and pixel count. Mean radiance represents the average NTL radiance within each administrative region and serves as a proxy for the intensity of economic activity. Population captures the demographic scale of each region, while pixel count represents its geographic extent based on the spatial resolution of the NTL dataset.
+
+Pixel count is used as a proxy for regional area rather than relying on officially reported area figures, which may contain rounding errors. Because the NTL data are represented by a consistent spatial grid, the number of pixels within each administrative boundary provides a spatially consistent measure of the region's extent. Although pixel counts may also be affected by boundary definitions and raster resolution, they offer a consistent alternative for representing geographic area within the modeling framework.
+
+The three explanatory variables are standardized before model estimation to ensure that they are on comparable scales. The means and standard deviations used for standardization are calculated from the training data and subsequently applied to the holdout and prediction datasets. This prevents information from the holdout data from influencing the preprocessing procedure and ensures consistency when applying the fitted models to commune-level observations.
+
+In addition to the three explanatory variables, the models incorporate year-specific intercepts to account for temporal differences in the overall level of GRDP per capita. Rather than treating year as a continuous explanatory variable, separate intercepts are assigned to each year. This specification allows the baseline level of GRDP per capita to vary across years without imposing a relationship between time and GRDP per capita. Meanwhile, the regression coefficients associated with the explanatory variables are shared across all years, allowing the relationships between NTL radiance, population, pixel count, and GRDP per capita to remain consistent over the study period.
+
+\subsubsection{Temporal Holdout}
+
+To evaluate the predictive performance of the models, this study adopts a temporal holdout approach. Provincial observations from 2020 to 2024 are used as the training dataset, while observations from 2025 are reserved as the testing dataset. Each model is estimated using the training data and subsequently applied to the previously unseen 2025 observations to generate provincial GRDP per capita predictions.
+
+Model performance is evaluated by comparing the predicted GRDP per capita values with the corresponding reported values for 2025. Two evaluation metrics are considered: the coefficient of determination ($R^2$) and the root mean squared error (RMSE). The coefficient of determination measures how well the predictions explain the variation in observed GRDP per capita, while RMSE measures the typical magnitude of prediction errors in the same units as the response variable. These metrics are defined as follows:
+
+\[
+R^2 = 1 -
+\frac{\displaystyle\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}
+{\displaystyle\sum_{i=1}^{n}(y_i-\bar{y})^2},
+\]
+
+\[
+\mathrm{RMSE} =
+\sqrt{
+\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2
+},
+\]
+where $y_i$ and $\hat{y}_i$ denote the observed and predicted GRDP per capita for province $i$, respectively, $\bar{y}$ is the mean of the observed GRDP per capita values in the testing dataset, and $n$ is the number of provincial observations in the testing dataset. Higher $R^2$ values and lower RMSE values indicate better predictive performance.
+
+Since the 2025 year-specific intercept cannot be estimated directly from the training observations, it is extrapolated from the estimated intercepts for 2020--2024 using linear temporal extrapolation weights. The weight assigned to each training year $t$ is calculated as:
+
+\[
+w_t = \frac{1}{T}
++ \frac{(2025-\bar{t})(t-\bar{t})}
+{\displaystyle\sum_{j=1}^{T}(t_j-\bar{t})^2},
+\]
+where $T$ is the number of training years, $t_j$ represents the $j$-th training year, and $\bar{t}$ is the mean of the training years. The extrapolated year intercept for 2025 is then calculated as:
+
+\[
+\hat{\alpha}_{2025}
+=
+\sum_{t=2020}^{2024}w_t\hat{\alpha}_t,
+\]
+where $\hat{\alpha}_t$ denotes the estimated year-specific intercept for training year $t$. The resulting 2025 intercept is then incorporated into the corresponding model's prediction procedure when generating out-of-sample predictions for 2025.
+
+The temporal holdout approach evaluates the ability of each model to generalize to a year that was not included in model estimation. It also provides a consistent basis for comparing alternative modeling approaches and selecting the model for subsequent commune-level estimation. However, because the evaluation is based on a single holdout year, the results primarily reflect predictive performance for 2025 rather than generalization across all possible future years.
+
+\subsubsection{Linear Regression Model}
+
 The linear model is formulated as the following constrained optimization problem:
+
 \[
 \begin{aligned}
 \min_{\alpha,\beta}\quad
 & \|y-\hat{y}\|_2^2\\
 \text{subject to}\quad
 & \sum_{i:\,\mathrm{year}_i=t} P_i\hat{y}_i=a_t,
-\quad t\in\{2020,\ldots,2025\},\\
+\quad t\in\{2020,\ldots,2024\},\\
 & \hat{y}_i=\alpha_{\mathrm{year}_i}+x_i^\top\beta.
 \end{aligned}
 \]
-The objective function is identical to that of ordinary least squares (OLS), minimizing the sum of squared differences between observed and predicted GRDP per capita. However, I introduce additional equality constraints to ensure that the predictions are consistent with the reported aggregate economic output at the national level for each year. That is, the sum of products of population and predicted GRDP per capita must equal the corresponding reported aggregate GDP, as enforced by the first constraint.
 
-For the level 2 predictions, I apply the following adjustment to the model predictions to ensure consistency with the reported provincial GRDP per capita:
-\[
-\tilde{y}_{ij}=\hat{y}_{ij}+\delta_j,
-\]
-where
-\[
-\delta_j=
-\frac{
-g_jN_j-\displaystyle\sum_{i\in j}P_{ij}\hat{y}_{ij}
-}{
-\displaystyle\sum_{i\in j}P_{ij}
-}.
-\]
-Here, \(\delta_j\) is the common adjustment term for every level 2 prediction within province \(j\), \(g_j\) denotes the reported GRDP per capita of province \(j\) in 2025, \(N_j\) is the province's reported total population, and \(P_{ij}\) is the population of commune \(i\) within province \(j\). This adjustment distributes the difference between the reported provincial GRDP and the aggregate implied by the original commune-level predictions proportionally to population, while preserving the relative differences among the original predictions.
+The objective function follows the standard linear regression formulation, minimizing the sum of squared differences between observed and predicted GRDP per capita. In addition to minimizing prediction errors, the model incorporates equality constraints to ensure consistency with reported national GDP. The first constraint ensures that the population-weighted sum of predicted provincial GRDP per capita equals the reported national GDP for each training year. By incorporating this additional information into the estimation process, the model ensures that provincial predictions not only fit the observed data but also remain consistent with the corresponding national economic totals.
 
-Consequently, the adjusted predictions satisfy the following aggregation constraint for each province \(j\):
+Based on the estimated coefficients, the predicted GRDP per capita for each province in 2025 is obtained by applying the fitted model to the 2025 explanatory variables:
 \[
-\sum_{i\in j}P_{ij}\tilde{y}_{ij}=g_jN_j.
+\hat{y}_{i,2025}
+=
+\hat{\alpha}_{2025}
++
+x_{i,2025}^{\top}\hat{\beta},
 \]
+where $\hat{\alpha}_{2025}$ is the extrapolated year-specific intercept and $\hat{\beta}$ denotes the regression coefficients estimated using the 2020--2024 training data.
 
 
 \subsubsection{Ridge Regression}
@@ -236,19 +278,23 @@ The Ridge Regression model is formulated as the following constrained optimizati
 \end{aligned}
 \]
 
-The objective function follows the standard Ridge Regression formulation, combining the ordinary least squares loss with an \(L_2\) regularization penalty. The tuning parameter \(\lambda\) controls the strength of this penalty, helping reduce the impact of multicollinearity among the explanatory variables, particularly the correlation between population and mean nighttime light radiance. The optimal \(\lambda\) is selected through a grid search over candidate values, with the value yielding the lowest RMSE on the 2025 holdout dataset chosen for the final model.
+The objective function follows the standard Ridge Regression formulation, combining the ordinary least squares loss with an $L_2$ regularization penalty on the regression coefficients. The tuning parameter $\lambda$ controls the strength of this penalty. By shrinking the coefficients toward zero, Ridge Regression helps reduce coefficient instability caused by multicollinearity among explanatory variables, particularly the correlation between population and mean NTL radiance. Unlike the regression coefficients, the year-specific intercepts are not penalized.
 
-Since the 2025 year-specific intercept cannot be estimated directly from the training observations, it is extrapolated from the estimated 2020-2024 local intercepts using linear temporal extrapolation weights:
+The model also incorporates the same national GDP constraints as the OLS model, ensuring that the population-weighted sum of predicted provincial GRDP per capita equals the reported national GDP for each training year.
+
+The optimal value of $\lambda$ is selected through a grid search over candidate values. For each candidate, the model is estimated using the 2020--2024 training data, and its predictive performance is evaluated on the 2025 holdout dataset. The value of $\lambda$ that produces the lowest holdout RMSE is selected.
+
+Based on the selected $\lambda$, the predicted GRDP per capita for each province in 2025 is calculated as:
 
 \[
-v_t = \frac{1}{T}
-+ \frac{(2025-\bar{t})(t-\bar{t})}
-{\sum_{j=1}^{T}(t_j-\bar{t})^2}.
+\hat{y}_{i,2025}
+=
+\hat{\alpha}_{2025}
++
+x_{i,2025}^{\top}\hat{\beta},
 \]
 
-where \(T\) is the number of training years, \(t\) represents an individual training year, and \(\bar t\) is the mean training year. The extrapolated intercept is then:
-
-For Level 2 predictions, the model applies the same adjustment term, \(\delta_j\), as in the Ordinary Least Squares approach. This adjustment serves the same purpose of ensuring that the population-weighted aggregate of the predicted GRDP per capita values is consistent with the corresponding province-level GRDP.
+where $\hat{\beta}$ denotes the Ridge coefficients estimated using the training data, and $\hat{\alpha}_{2025}$ is the extrapolated year-specific intercept.
 
 \subsubsection{Geographically Weighted Regression. (GWR)}
 
@@ -256,22 +302,22 @@ The GWR model assumes that observations closer to each other geographically tend
 
 The model is expressed as:
 
-\[
+$$
 y_i=\alpha_{t_i}(u_i,v_i)+
 \sum_{k=1}^{p}\beta_k(u_i,v_i)x_{i,k}
 +\varepsilon_i,
-\]
-where \((u_i,v_i)\) represents the geographic coordinates of observation \(i\), and the intercept and regression coefficients vary across locations. In this study, the model includes three explanatory variables: mean nighttime light radiance, population, and pixel count, along with year-specific intercepts. The geographic coordinates used in this implementation correspond to the centroids of the respective regions, which serve as the locations at which the spatially varying coefficients are estimated.
+$$
+where $(u_i,v_i)$ represents the geographic coordinates of observation $i$, and the intercept and regression coefficients vary across locations. In this study, the model includes three explanatory variables: mean nighttime light radiance, population, and pixel count, along with year-specific intercepts. The geographic coordinates used in this implementation correspond to the centroids of the respective regions, which serve as the locations at which the spatially varying coefficients are estimated.
 
-The models are implemented using the \texttt{GWmodel} package in R~\parencite{gol-lu-char:GWmodel}. Additionally, I also implement the CVXR-based local regression model is implemented with an \(L_2\) regularization penalty on the explanatory-variable coefficients:
+The models are implemented using the \texttt{GWmodel} package in R~\parencite{gol-lu-char:GWmodel}. Additionally, I also implement the CVXR-based local regression model is implemented with an $L_2$ regularization penalty on the explanatory-variable coefficients:
 
-\[
+$$
 \min_{\boldsymbol{\alpha}(s),\boldsymbol{\beta}(s)}
 \sum_{i=1}^{n}w_i(s)
 \left[y_i-\alpha_{t_i}(s)-\mathbf{x}_i^\top\boldsymbol{\beta}(s)\right]^2
 +\lambda\|\boldsymbol{\beta}(s)\|_2^2.
-\]
-The parameter \(\lambda\) controls the strength of regularization, while the year-specific intercepts remain unpenalized. Since the 2025 year effect cannot be estimated directly from the training data, it is extrapolated using the same approach as in the Ridge Regression model. The adaptive bandwidth and, for the CVXR model, the regularization parameter are selected based on the RMSE on the 2025 holdout dataset. The selected models are then refitted using all available years to generate Level 2 predictions.
+$$
+The parameter $\lambda$ controls the strength of regularization, while the year-specific intercepts remain unpenalized. Since the 2025 year effect cannot be estimated directly from the training data, it is extrapolated using the same approach as in the Ridge Regression model. The adaptive bandwidth and, for the CVXR model, the regularization parameter are selected based on the RMSE on the 2025 holdout dataset. The selected models are then refitted using all available years to generate Level 2 predictions.
 
 \subsubsection{Neural Network}
 
@@ -304,7 +350,7 @@ During the training processes, we use the 2025 holdout to compute the $R^2$ and 
     \end{tabular}
 \end{table}
 
-We can see that imposing the aggregation constraints has a negligible impact on predictive performance. Compared with OLS, the constrained regression increases the RMSE by only \(0.17\%\), while \(R^2\) decreases slightly from $0.4730$ to $0.4712$. Thus, the different between the constrained and the unconstrained model are minimal
+We can see that imposing the aggregation constraints has a negligible impact on predictive performance. Compared with OLS, the constrained regression increases the RMSE by only $0.17\%$, while $R^2$ decreases slightly from $0.4730$ to $0.4712$. Thus, the different between the constrained and the unconstrained model are minimal
 
 \subsection{Predictions at a finer spatial scale}
 
@@ -321,12 +367,12 @@ However, this is the only good predictions. When looking at the general
 
 \subsection{Ridge Regression Model}
 
-To select the regularization parameter \(\lambda\), I evaluate model performance across a grid of values, using the temporal holdout approach. As shown in Figure \ref{fig:ridge_lambda_grid_metrics}, the best predictive performance occurs when \(\lambda = 15.85\). This suggests that penalizing the regression coefficients does improve predictive accuracy in this application, but minimally.
+To select the regularization parameter $\lambda$, I evaluate model performance across a grid of values, using the temporal holdout approach. As shown in Figure \ref{fig:ridge_lambda_grid_metrics}, the best predictive performance occurs when $\lambda = 15.85$. This suggests that penalizing the regression coefficients does improve predictive accuracy in this application, but minimally.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{ridge_model/ridge_lambda_grid_metrics.png}
-    \caption{RMSE and \(R^2\) across candidate values of the ridge regularization parameter \(\lambda\).}
+    \caption{RMSE and $R^2$ across candidate values of the ridge regularization parameter $\lambda$.}
     \label{fig:ridge_lambda_grid_metrics}
 \end{figure}
 
