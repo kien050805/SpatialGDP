@@ -107,7 +107,7 @@ provincial_population_data <- read.csv(
 
 The population variables in `regression_data` and `provincial_population_data` are converted from thousands of people to the number of persons.
 
-Yhe mean radiance variable was transformed using the natural logarithm of one plus its value:
+The mean radiance variable was transformed using the natural logarithm of one plus its value:
 
 \[
 \text{mean\_radiance}_{i}^{*}

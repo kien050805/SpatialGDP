@@ -170,27 +170,49 @@ Another potentially unusual case is Lam Dong, where dragon fruit cultivation is 
 
 For convenience, the national, provincial, and commune administrative levels are referred to as Level 0, Level 1, and Level 2, respectively.
 
-The procedure for spatializing GRDP consists of two main stages. The first stage involves model development and evaluation at the provincial level (Level 1), using NTL radiance, population, and pixel count as explanatory variables. The predictive models are trained using provincial observations from 2020 to 2024, while data from 2025 are reserved for evaluating their predictive performance. The resulting predictions are compared with the reported provincial GRDP figures to assess the accuracy of alternative modeling approaches and identify the model that provides the most reliable estimates.
+The procedure consists of two main stages: model development and evaluation at the provincial level (level 1), followed by spatialization at the commune level (level 2). The first stage involves model development and evaluation at the level 1, using mean NTL radiance, population, and pixel count as explanatory variables. Provincial observations from 2020 to 2024 are used for model fitting, while 2025 observations are held out for temporal evaluation and model-specific hyperparameter tuning. The resulting predictions are compared with the reported provincial GRDP figures to assess the accuracy of alternative modeling approaches and identify the model that provides the most reliable estimates. \emph{Ordinary least squares} (OLS) serves as a benchmark, against which constrained linear regression, constrained ridge regression, geographically weighted regression (GWR), and a neural network are evaluated.
 
-In the second stage, the selected model is refitted using the complete provincial dataset from 2020 to 2025 and applied to NTL radiance, population, and pixel count data at the commune level (Level 2). This allows the relationships between GRDP per capita and the explanatory variables identified at the provincial level to be extended to a finer geographic resolution. The resulting commune-level predictions are then adjusted to ensure that their population-weighted aggregate is consistent with the corresponding reported provincial GRDP. This process disaggregates provincial GRDP estimates among individual communes based on their observed characteristics, providing a more detailed spatial representation of economic activity than is available from standard provincial statistical reports.
+In the second stage, the selected model is refitted using the complete provincial dataset from 2020 to 2025 and applied to level 2 data on NTL radiance, population, and pixel count. The resulting level 2 GRDP per capita predictions are calibrated separately using two alternative procedures, ensuring that their population-weighted mean within each province matches the reported provincial GRDP per capita. This process extends the relationships identified at the provincial level to a finer geographic scale. However, differences between the Level 1 and Level 2 predictor distributions should be considered when interpreting the resulting estimates, particularly for communes with predictor values substantially outside the range observed in the provincial training data.
 
 \subsection{Model Development and Evaluation}
 
 \subsubsection{Explanatory Variables}
 
-The predictive models use three explanatory variables: mean NTL radiance, population, and pixel count. For observation $i$, these variables are represented by the vector $\mathbf{x}_i \in \mathbb{R}^3$, comprising the standardized values of \texttt{mean\_radiance}, \texttt{population}, and \texttt{pixel\_count}. Mean radiance represents the average NTL radiance within each administrative region and serves as a proxy for the intensity of economic activity. Population captures the demographic scale of each region, while pixel count represents its geographic extent based on the spatial resolution of the NTL dataset.
+The response variable is provincial GRDP per capita, denoted by \texttt{grdp\_per\_capita}. The predictive models use three explanatory variables: mean NTL radiance, population, and pixel count. For observation \(i\), these variables are represented by the vector \(\mathbf{x}_i \in \mathbb{R}^3\), comprising the standardized values of \texttt{mean\_radiance}, \texttt{population}, and \texttt{pixel\_count}. Mean radiance represents the average NTL radiance within each administrative region and serves as a proxy for the intensity of economic activity. Population captures the demographic scale of each region, while pixel count represents its geographic extent based on the spatial resolution of the NTL dataset.
 
 Pixel count is used as a proxy for regional area rather than relying on officially reported area figures, which may contain rounding errors. Because the NTL data are represented by a consistent spatial grid, the number of pixels within each administrative boundary provides a spatially consistent measure of the region's extent. Although pixel counts may also be affected by boundary definitions and raster resolution, they offer a consistent alternative for representing geographic area within the modeling framework.
 
-The three explanatory variables are standardized before model estimation to ensure that they are on comparable scales. The means and standard deviations used for standardization are calculated from the training data and subsequently applied to the holdout and prediction datasets. This prevents information from the holdout data from influencing the preprocessing procedure and ensures consistency when applying the fitted models to commune-level observations.
+The three explanatory variables are standardized before model estimation. For each model, predictor means and standard deviations are calculated from the training data and applied unchanged to the holdout data. This prevents information from the holdout data from influencing the preprocessing procedure and ensures consistent scaling when applying the fitted models to level 2 observations. The response variable is also standardized using the training set mean and standard deviation for model estimation. Predictions are then transformed back to the original GRDP per capita scale before evaluation. For the final model refits, all standardization parameters are recalculated using the complete provincial dataset from 2020 to 2025 and subsequently applied to the Level 2 predictors.
 
-In addition to the three explanatory variables, the models incorporate year-specific intercepts to account for temporal differences in the overall level of GRDP per capita. Rather than treating year as a continuous explanatory variable, separate intercepts are assigned to each year. This specification allows the baseline level of GRDP per capita to vary across years without imposing a relationship between time and GRDP per capita. Meanwhile, the regression coefficients associated with the explanatory variables are shared across all years, allowing the relationships between NTL radiance, population, pixel count, and GRDP per capita to remain consistent over the study period.
+The OLS benchmark uses a separate year indicator for each year in the fitting period, without an additional global intercept. Accordingly, each year coefficient represents a year specific baseline effect, while the coefficients for the three explanatory variables are shared across years. Let \(D_{it}\) equal one if observation \(i\) belongs to year \(t\), and zero otherwise. The OLS standardized fitted value is given by
+
+\[
+\hat{z}_i =
+\sum_{t\in\mathcal{T}}\alpha_tD_{it}
++\mathbf{x}_i^\top\boldsymbol{\beta},
+\qquad
+\hat{y}_i = \mu_y+\sigma_y\hat{z}_i,
+\]
+where \(\mathcal{T}\) denotes the set of years represented in the design matrix, \(\alpha_t\) is the year specific intercept coefficient for year \(t\), and \(\boldsymbol{\beta}\) is the vector of shared regression coefficients for the three standardized explanatory variables. The vector \(\mathbf{x}_i\) contains the standardized predictor values for observation \(i\), while \(\mu_y\) and \(\sigma_y\) are the response mean and standard deviation calculated from the training data.
 
 \subsubsection{Temporal Holdout}
 
-To evaluate the predictive performance of the models, this study adopts a temporal holdout approach. Provincial observations from 2020 to 2024 are used as the training dataset, while observations from 2025 are reserved as the testing dataset. Each model is estimated using the training data and subsequently applied to the previously unseen 2025 observations to generate provincial GRDP per capita predictions.
+To evaluate the predictive performance of the models, this study adopts a temporal holdout approach. Provincial observations from 2020 to 2024 are used as the training dataset, while observations from 2025 are reserved as the holdout dataset. Each model is estimated using the training data and subsequently applied to the 2025 observations to generate provincial GRDP per capita predictions. Because a 2025 year specific intercept cannot be estimated directly from the training data, the year indicator values for a target year \(t^*\) are replaced by linear projection weights:
 
-Model performance is evaluated by comparing the predicted GRDP per capita values with the corresponding reported values for 2025. Two evaluation metrics are considered: the coefficient of determination ($R^2$) and the root mean squared error (RMSE). The coefficient of determination measures how well the predictions explain the variation in observed GRDP per capita, while RMSE measures the typical magnitude of prediction errors in the same units as the response variable. These metrics are defined as follows:
+\[
+w_t(t^*) = \frac{1}{T}
++ \frac{(t^*-\bar{t})(t-\bar{t})}
+{\displaystyle\sum_{j=1}^{T}(t_j-\bar{t})^2},
+\]
+where \(t_1,\ldots,t_T\) denote the training years, \(T\) is the number of training years, and \(\bar{t}\) is their mean. For the 2025 holdout predictions, \(t^*=2025\). In the global linear models, the projected year coefficient is calculated as
+
+\[
+\hat{\alpha}(t^*) =
+\sum_{t=1}^{T}w_t(t^*)\hat{\alpha}_t,
+\]
+where \(\hat{\alpha}_t\) denotes the estimated year coefficient for training year \(t\). GWR applies the same weights to the local year coefficients at each target location, while the neural network receives these weights in place of its binary year indicator inputs. This procedure provides a linear projection of the year effects.
+
+Model performance is evaluated by comparing predicted GRDP per capita with the corresponding reported values. Performance is summarized on both the training and holdout datasets using two metrics: the coefficient of determination (\(R^2\)) and the root mean squared error (RMSE). The coefficient of determination measures how well the predictions explain the variation in observed GRDP per capita, while RMSE measures the typical magnitude of prediction errors in the same units as the response variable. Both metrics are calculated on the original GRDP per capita scale and are defined as follows:
 
 \[
 R^2 = 1 -
@@ -204,101 +226,85 @@ R^2 = 1 -
 \frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2
 },
 \]
-where $y_i$ and $\hat{y}_i$ denote the observed and predicted GRDP per capita for province $i$, respectively, $\bar{y}$ is the mean of the observed GRDP per capita values in the testing dataset, and $n$ is the number of provincial observations in the testing dataset. Higher $R^2$ values and lower RMSE values indicate better predictive performance.
-
-Since the 2025 year-specific intercept cannot be estimated directly from the training observations, it is extrapolated from the estimated intercepts for 2020--2024 using linear temporal extrapolation weights. The weight assigned to each training year $t$ is calculated as:
-
-\[
-w_t = \frac{1}{T}
-+ \frac{(2025-\bar{t})(t-\bar{t})}
-{\displaystyle\sum_{j=1}^{T}(t_j-\bar{t})^2},
-\]
-where $T$ is the number of training years, $t_j$ represents the $j$-th training year, and $\bar{t}$ is the mean of the training years. The extrapolated year intercept for 2025 is then calculated as
-
-\[
-\hat{\alpha}_{2025}
-=
-\sum_{t=2020}^{2024}w_t\hat{\alpha}_t,
-\]
-where $\hat{\alpha}_t$ denotes the estimated year-specific intercept for training year $t$. The resulting 2025 intercept is then incorporated into the corresponding model's prediction procedure when generating out-of-sample predictions for 2025.
-
-The temporal holdout approach evaluates the ability of each model to generalize to a year that was not included in model estimation. It also provides a consistent basis for comparing alternative modeling approaches and selecting the model for subsequent commune-level estimation. However, because the evaluation is based on a single holdout year, the results primarily reflect predictive performance for 2025 rather than generalization across all possible future years.
+Here, $y_i$ and $\hat{y}_i$ are observed and predicted GRDP per capita, $\bar{y}$ is the mean observed value within the evaluated split, and $n$ is the number of observations in that split. Higher $R^2$ and lower RMSE indicate better fit. The 2025 holdout RMSE is used to select each model's tuning parameters; $R^2$ is reported as a complementary metric, not as the selection criterion. The holdout therefore serves both for tuning and for reporting temporal predictive performance, rather than as an untouched test set. As it represents one year only, it does not establish performance in other future years.
 
 \subsubsection{Constrained Linear Regression Model}
 
-Let $y \in \mathbb{R}^n$ denote the vector of observed provincial GRDP per capita, and let $\hat{y}$ represent the corresponding vector of model predictions. For each observation $i$, $P_i$ denotes the population of the corresponding province, while $a_t$ represents the reported national GDP in year $t$. The linear regression model is formulated as the following constrained optimization problem:
+The constrained linear model minimizes the squared errors in the standardized response, subject to annual national GDP constraints on predictions expressed in their original units:
 
 \[
 \begin{aligned}
-\min_{\alpha,\beta}\quad
-& \|y-\hat{y}\|_2^2\\
+\min_{\boldsymbol{\alpha},\boldsymbol{\beta}}\quad
+& \sum_{i\in\mathcal{I}_{\mathrm{train}}}(z_i-\hat{z}_i)^2\\
 \text{subject to}\quad
-& \sum_{i:\,\mathrm{year}_i=t} P_i\hat{y}_i=a_t,
+& \sum_{i:\,\mathrm{year}_i=t}P_i\hat{y}_i=A_t,
 \quad t\in\{2020,\ldots,2024\},\\
-& \hat{y}_i=\alpha_{\mathrm{year}_i}+x_i^\top\beta.
+& \hat{z}_i=\sum_{t=2020}^{2024}\alpha_tD_{it}
++\mathbf{x}_i^\top\boldsymbol{\beta},
+\qquad
+\hat{y}_i=\mu_y+\sigma_y\hat{z}_i,
 \end{aligned}
 \]
+where $\mathcal{I}_{\mathrm{train}}$ is the set of training observations, $z_i$ is the standardized response, $P_i$ is provincial population in persons, and $A_t$ is the reported national GDP for year $t$. The annual constraints are imposed during fitting and not imposed on the 2025 holdout predictions. The optimization is solved with the CLARABEL solver through \texttt{CVXR}.
 
-The objective function follows the standard linear regression formulation, minimizing the sum of squared differences between observed and predicted GRDP per capita. In addition to minimizing prediction errors, the model incorporates equality constraints to ensure consistency with reported national GDP. The first constraint ensures that the population-weighted sum of predicted provincial GRDP per capita equals the reported national GDP for each training year. By incorporating this additional information into the estimation process, the model ensures that provincial predictions not only fit the observed data but also remain consistent with the corresponding national economic totals.
+The objective function follows the standard linear regression formulation, minimizing the sum of squared differences between observed and predicted GRDP per capita. In addition to minimizing prediction errors, the model incorporates equality constraints to ensure consistency with reported national GDP. The first constraint ensures that the population-weighted sum of predicted provincial GRDP per capita equals the reported national GDP for each training year. By incorporating this additional information into the estimation process, the model ensures that provincial predictions not only fit the observed data but also remain consistent with the corresponding national GDP.
 
-Based on the estimated coefficients, the predicted GRDP per capita for each province in 2025 is obtained by applying the fitted model to the 2025 explanatory variables
-\[
-\hat{y}_{i,2025}
-=
-\hat{\alpha}_{2025}
-+
-x_{i,2025}^{\top}\hat{\beta},
-\]
-where $\hat{\alpha}_{2025}$ is the extrapolated year-specific intercept and $\hat{\beta}$ denotes the regression coefficients estimated using the 2020--2024 training data.
+The 2025 provincial GRDP per capita predictions are generated by applying the estimated model coefficients to the corresponding 2025 explanatory variables, following the same prediction procedure as the OLS benchmark.
 
+\subsubsection{Constrained Ridge Regression Model}
 
-\subsubsection{Constrained Ridge Regression model}
-
-The ridge regression model is formulated as the following constrained optimization problem:
-
+The constrained ridge regression uses the same design matrix and annual constraints, while adding an $L_2$ penalty to the predictor slopes
 \[
 \begin{aligned}
-\min_{\alpha,\beta}\quad
-& \|y-\hat y\|_2^2+\lambda\|\beta\|_2^2\\
-\text{s.t.}\quad
-& \sum_{i:\,\mathrm{year}_i=t} P_i\hat y_i=a_t,
+\min_{\boldsymbol{\alpha},\boldsymbol{\beta}}\quad
+& \sum_{i\in\mathcal{I}_{\mathrm{train}}}(z_i-\hat{z}_i)^2
++\lambda\|\boldsymbol{\beta}\|_2^2\\
+\text{subject to}\quad
+& \sum_{i:\,\mathrm{year}_i=t}P_i\hat{y}_i=A_t,
 \quad t\in\{2020,\ldots,2024\},\\
-& \hat y_{it}=\alpha_t+x_i^\top\beta,
-\quad t\in\{2020,\ldots,2024\},\\
-& \lambda\ge 0.
+& \hat{z}_i=\sum_{t=2020}^{2024}\alpha_tD_{it}
++\mathbf{x}_i^\top\boldsymbol{\beta},
+\qquad
+\hat{y}_i=\mu_y+\sigma_y\hat{z}_i .
 \end{aligned}
 \]
+Only $\boldsymbol{\beta}$ is penalized; the year coefficients are unpenalized.
 
-The objective function follows the standard ridge regression formulation, combining the ordinary least squares loss with an $L_2$ regularization penalty on the regression coefficients. The tuning parameter $\lambda$ controls the strength of this penalty. By shrinking the coefficients toward zero, Ridge Regression helps reduce coefficient instability associated with multicollinearity among the explanatory variables. This is particularly relevant in this study because population and mean NTL radiance are highly correlated, with a correlation coefficient of $0.71$ in the prediction dataset (see Appendix Figure~\ref{fig:pred_correlation}). Unlike the regression coefficients, the year-specific intercepts are not subject to regularization.
+The objective function combines the ordinary least squares loss with an \(L_2\) penalty on the regression coefficients. The tuning parameter \(\lambda\) controls the penalty strength, shrinking coefficients toward zero to reduce instability caused by multicollinearity. This is particularly relevant because population and mean NTL radiance are highly correlated, with a correlation coefficient of \(0.71\) in the prediction dataset (see Appendix Figure~\ref{fig:pred_correlation}). The year specific intercepts are not penalized. As in the constrained linear model, equality constraints ensure consistency with reported national GDP for each training year.
 
-Similar to the constrained linear regression model, constrained ridge regression model also incorporates equality constraints to ensure consistency with reported national GDP. Specifically, the population-weighted sum of predicted provincial GRDP per capita is constrained to equal the corresponding reported national GDP for each training year.
-
-The optimal value of $\lambda$ is selected through a grid search over candidate values. For each candidate, the model is estimated using the 2020--2024 training data, and its predictive performance is evaluated on the 2025 holdout dataset. The value of $\lambda$ that produces the lowest holdout RMSE is selected. Based on the selected $\lambda$, the predicted GRDP per capita for each province in 2025 is calculated as:
-
-\[
-\hat{y}_{i,2025}
-=
-\hat{\alpha}_{2025}
-+
-x_{i,2025}^{\top}\hat{\beta},
-\]
-where $\hat{\beta}$ denotes the Ridge coefficients estimated using the training data, and $\hat{\alpha}_{2025}$ is the extrapolated year-specific intercept.
+The optimal \(\lambda\) is selected through a grid search. Each candidate model is fitted using the 2020--2024 training data and evaluated on the 2025 holdout dataset. The value yielding the lowest holdout RMSE is selected. The 2025 provincial GRDP per capita predictions are then generated by applying the estimated coefficients to the corresponding explanatory variables, following the same procedure as the OLS benchmark.
 
 \subsubsection{Geographically Weighted Regression}
 
-Geographically weighted regression allows regression coefficients to vary across geographic locations, accounting for spatial differences in the relationships between explanatory variables and the dependent variable~\parencite{whe:GWR}. It assigns greater weights to geographically closer observations when estimating local coefficients, allowing the model to capture spatial heterogeneity in the relationships between GRDP per capita and the explanatory variables. The GWR models are implemented using the \texttt{GWmodel} package in R~\parencite{gol-lu-char:GWmodel}.
+Geographically weighted regression (GWR) allows regression coefficients to vary across geographic locations, accounting for spatial heterogeneity in the relationships between GRDP per capita and the explanatory variables~\parencite{whe:GWR}. The two GWR specifications are implemented using the \texttt{GWmodel} package in R~\parencite{gol-lu-char:GWmodel}. Unlike global regression models, GWR assigns greater weights to geographically closer observations when estimating local coefficients.
 
-For an observation $i$ at geographic location $(u_i,v_i)$, the GWR model is expressed as
+For a training observation $i$ at location $s_i=(u_i,v_i)$, the standardized response is modeled as
 
 \[
-y_i =
-\alpha_{t_i}(u_i,v_i)
-+
-\sum_{k=1}^{p}\beta_k(u_i,v_i)x_{i,k}
-+
-\varepsilon_i,
+z_i =
+\sum_{t\in\mathcal{T}}\alpha_t(s_i)D_{it}
++\sum_{k=1}^{3}\beta_k(s_i)x_{ik}
++\varepsilon_i,
 \]
-where $\alpha_{t_i}(u_i,v_i)$ and $\beta_k(u_i,v_i)$ denote the location-specific intercept and regression coefficients, respectively. These local coefficients are estimated using spatially weighted observations, with weights determined by the geographic distances between the target location and the surrounding observations. This study employs an adaptive bisquare kernel, which assigns greater weights to geographically closer observations and zero weight to observations beyond the bandwidth. For a target location $s$, the spatial weight assigned to observation $i$ is defined as:
+where $\alpha_t(s_i)$ and $\beta_k(s_i)$ denote the location-specific coefficients for the year indicators and explanatory variables, respectively. The vector of local coefficients is estimated separately at each target location $s$ by minimizing the locally weighted sum of squared errors:
+
+\[
+\hat{\boldsymbol{\theta}}(s)
+=
+\arg\min_{\boldsymbol{\theta}(s)}
+\sum_{i\in\mathcal{I}_{\mathrm{train}}}
+w_i(s)
+\left[
+z_i
+-
+\sum_{t\in\mathcal{T}}\alpha_t(s)D_{it}
+-
+\sum_{k=1}^{3}\beta_k(s)x_{ik}
+\right]^2,
+\]
+where $\boldsymbol{\theta}(s)$ collects the local year indicator coefficients and predictor slopes. The model does not include a separate global intercept. It uses $\ln(1+\texttt{mean\_radiance})$ as the NTL predictor before standardization and does not impose the national GDP equality constraints used in the constrained linear and ridge regression models.
+
+For a target location $s$, the spatial weight assigned to training observation $i$ is determined by the great-circle distance and an adaptive bisquare kernel:
 
 \[
 w_i(s) =
@@ -308,147 +314,155 @@ w_i(s) =
 0, & d_i(s)\geq b(s),
 \end{cases}
 \]
-where $d_i(s)$ is the geographic distance between observation $i$ and the target location $s$, and $b(s)$ is the adaptive bandwidth at that location. The bandwidth determines the spatial neighborhood used to estimate the local coefficients and is selected through a grid search based on predictive performance on the 2025 holdout dataset. The bandwidth yielding the lowest holdout RMSE is selected.
+where $d_i(s)$ is the great-circle distance between training location $i$ and target location $s$, and $b(s)$ is the distance to the $h$-th nearest training location. The kernel assigns greater weights to geographically closer observations and zero weight to observations outside the bandwidth. The bandwidth determines the spatial neighborhood used to estimate the local coefficients. The candidate value of $h$ is selected through a grid search, with the value yielding the lowest 2025 holdout RMSE chosen for the final model.
 
-Since each observation represents an administrative region rather than a single geographic point, its location must be represented by a representative coordinate. This study considers two approaches: the geographic centroid and the location of maximum NTL radiance (\texttt{max\_rad}). The centroid represents the geometric center of an administrative region based on its geographic boundaries. In contrast, the maximum radiance point represents the location of the pixel with the highest NTL radiance within the region. While the centroid captures the overall geographic position of a region, the maximum radiance point identifies its most illuminated location, which may reflect the spatial concentration of NTL radiance.
+Since each observation represents an administrative region rather than a single geographic point, its location must be represented by a set of coordinates. This study considers two alternatives: the polygon centroid and the location of the pixel with the highest NTL radiance within each administrative unit. The centroid represents the geometric center of an administrative region based on its boundaries, whereas the maximum radiance location identifies its highest radiance. The former captures the region's overall geographic position, while the latter represents the location of its highest observed NTL radiance.
 
-The geographic centroid of each administrative region is calculated as the geometric center of its polygon. For a region $A$, the centroid coordinates are defined as:
+The geographic centroids are calculated from the polygon geometries using the \texttt{GeoPandas} library in Python~\parencite{fle-van-jor:GeoPandas}. The geometries are first projected to a suitable coordinate reference system for centroid calculation. The resulting coordinates are then transformed to WGS 84 (EPSG:4326) to obtain longitude and latitude. The maximum radiance locations are determined from the coordinates of the highest radiance pixel within each administrative unit.
 
-\[
-u_c = \frac{1}{A}\iint_A u\,dA,
-\qquad
-v_c = \frac{1}{A}\iint_A v\,dA,
-\]
-where $A$ denotes the area of the region, and $(u,v)$ represents the projected coordinates of points within the polygon. The geographic centroid is calculated using \texttt{GeoPandas} library from Python from the polygon geometries in a projected coordinate reference system~\parencite{fle-van-jor:GeoPandas}. The resulting centroid coordinates are subsequently transformed to the WGS 84 coordinate reference system (EPSG:4326) to obtain longitude and latitude.
+These two location definitions produce separate GWR specifications. For each specification, the corresponding coordinates are used to calculate geographic distances and construct spatial weights for the provincial training observations. The same location definition is applied to both the provincial holdout observations and the level 2 prediction observations to maintain consistency between model estimation and prediction. 
 
-Two GWR specifications are estimated using these alternative location definitions. For each specification, the corresponding level 1 coordinates are used to calculate geographic distances and construct spatial weights during model estimation. The same location definition is then applied to the corresponding target location (for both level 1 and 2) prediction data to maintain consistency between model estimation and prediction. This allows the predictive performance of the two location definitions to be compared.
-
-For a prediction location $(u_i^{(m)},v_i^{(m)})$ in 2025, the predicted GRDP per capita is calculated as:
+For a target location $s_q^{(m)}=(u_q^{(m)},v_q^{(m)})$ in 2025, the predicted standardized response is
 
 \[
-\hat{y}_{i,2025}^{(m)}
+\hat{z}_{q,2025}^{(m)}
 =
-\hat{\alpha}_{2025}^{(m)}
-\left(u_i^{(m)},v_i^{(m)}\right)
+\hat{\alpha}_{2025}^{(m)}\left(s_q^{(m)}\right)
 +
-\sum_{k=1}^{p}
-\hat{\beta}_k^{(m)}
-\left(u_i^{(m)},v_i^{(m)}\right)
-x_{i,k,2025},
+\sum_{k=1}^{3}
+\hat{\beta}_{k}^{(m)}\left(s_q^{(m)}\right)
+x_{q,k,2025},
 \]
-where $m$ denotes the location definition, either the geographic centroid or the maximum radiance point. The coordinates $(u_i^{(m)},v_i^{(m)})$ correspond to the selected location $i$, and $x_{i,k,2025}$ denotes its $k$-th explanatory variable in 2025. The local intercept and regression coefficients are evaluated at the target location. The 2025 year-specific intercept is obtained using the temporal extrapolation procedure described in the previous section.
+and the prediction is transformed back to the original GRDP per capita scale:
+
+\[
+\hat{y}_{q,2025}^{(m)}
+=
+\mu_y+\sigma_y\hat{z}_{q,2025}^{(m)},
+\]
+where $m$ denotes the location definition, either the polygon centroid or the maximum radiance location. The coordinates $s_q^{(m)}$ identify the target location, and $x_{q,k,2025}$ is its $k$-th standardized explanatory variable in 2025. The local coefficients are evaluated at the target location. The 2025 year specific intercept, $\hat{\alpha}_{2025}^{(m)}(s_q^{(m)})$, is obtained by applying the temporal extrapolation procedure described in the previous subsection to the locally estimated year indicator coefficients.
 
 \subsubsection{Neural Network}
 
-In addition to the regression-based approaches, this study employs a feedforward neural network implemented using the \texttt{nnet} package in R~\parencite{bri-wil:nnet}. The network consists of an input layer, a single hidden layer, and a linear output unit. Its inputs comprise three standardized explanatory variables and the year-specific dummy variables. The hidden layer uses a logistic sigmoid activation function to capture potentially nonlinear relationships between GRDP per capita and the explanatory variables, while the linear output unit generates continuous predictions. The network is trained by minimizing the sum of squared prediction errors with an additional weight decay penalty. This penalty helps prevent overfitting by discouraging excessively large network weights. Model optimization is performed using the BFGS algorithm, with a maximum of 3,000 iterations.
-
-For observation $i$ in year $t$, the neural network is expressed as:
-\[
-\hat{y}_{it}
-=
-f_{\mathrm{NN}}
-\left(
-\mathbf{x}_{it},
-D_{2020,t},\ldots,D_{2024,t}
-\right),
-\]
-where $\mathbf{x}_{it}$ represents the vector of standardized explanatory variables, and $D_{s,t}$ is a year-specific dummy variable equal to 1 if the observation belongs to year $s$ and 0 otherwise. The function $f_{\mathrm{NN}}$ represents the nonlinear mapping learned by the network.
-
-Two hyperparameters are considered during model selection: the number of neurons in the hidden layer and the weight decay parameter. A grid search is conducted over candidate combinations of these hyperparameters. The configuration that produces the lowest holdout RMSE is selected.
-
-To generate predictions for 2025, the year-specific dummy variables are assigned the temporal extrapolation weights described in the previous section. Specifically, the prediction is calculated as:
+In addition to the regression-based approaches, this study employs a feedforward neural network implemented using the \texttt{nnet} package in R~\parencite{bri-wil:nnet}. The network consists of a single hidden layer with a logistic sigmoid activation function and a linear output unit. Its inputs comprise the three standardized explanatory variables and the year indicators. For the standardized response $z_i$, the network prediction is defined as
 
 \[
-\hat{y}_{i,2025}^{\mathrm{NN}}
-=
-f_{\mathrm{NN}}
-\left(
-\mathbf{x}_{i,2025},
-w_{2020},\ldots,w_{2024}
-\right),
+\hat{z}_i
+=b_o+\sum_{h=1}^{H}v_h\,\sigma\left(b_h+\mathbf{u}_h^\top\mathbf{q}_i\right),
+\qquad
+\sigma(a)=\frac{1}{1+e^{-a}},
 \]
-where $w_t$ denotes the extrapolation weight assigned to training year $t$. These weights replace the binary year-specific dummy values used during training, allowing the network to generate predictions using extrapolated temporal inputs. It is important to note that this procedure applies input values beyond the binary combinations observed during training. Since the neural network is not explicitly constrained to follow a linear temporal trend, these extrapolation weights do not guarantee a linear extrapolation of the temporal effect. Instead, they provide extrapolated inputs to the trained network, which then generates the corresponding 2025 predictions.
+
+where $\mathbf{q}_i=(\mathbf{x}_i^\top,\mathbf{D}_i^\top)^\top$ combines the standardized explanatory variables and year indicators, $H$ is the number of hidden units, and $b_o$, $b_h$, $v_h$, and $\mathbf{u}_h$ denote the network weights and biases. The network is trained by minimizing the sum of squared prediction errors with an additional weight decay penalty. This penalty discourages excessively large weights and helps reduce the risk of overfitting. Model optimization is performed using the BFGS algorithm, with a maximum of 3,000 iterations.
+
+The number of hidden units and the weight decay parameter are selected through a grid search. Each candidate configuration is trained using the 2020--2024 data and evaluated on the 2025 holdout dataset. The configuration yielding the lowest holdout RMSE is retained. Unlike the constrained linear and ridge regression models, the neural network does not impose national-GDP equality constraints.
+
+For 2025 predictions, the binary year indicator inputs are replaced by the temporal projection weights defined in the previous subsection. This procedure supplies the network with extrapolated year inputs rather than the binary indicator values observed during training. However, because the neural network is not explicitly constrained to follow a linear temporal trend, these projected inputs do not guarantee a linear extrapolation of the temporal effect. Instead, the trained network uses them alongside the 2025 explanatory variables to generate the corresponding predictions.
 
 \subsection{GDP Spatialization}
 
-After selecting the optimal models and their corresponding hyperparameters, each model is refitted using the complete provincial-level dataset from 2020 to 2025. The refitted models are then applied to the 2025 level 2 data to estimate GRDP per capita for each commune. This process extends the relationships learned from provincial-level observations to a finer geographic resolution, using commune-level NTL radiance, population, and pixel count as explanatory variables.
+After selecting the optimal models and their corresponding hyperparameters, each model used for Level 2 prediction is refitted using the complete provincial-level dataset from 2020 to 2025. The constrained linear and ridge regression models retain the annual national GDP equality constraints for all six years, while GWR retains the selected bandwidth and the neural network retains the selected hidden-layer size and weight decay parameter. The refitted models are then applied to the 2025 level 2 predictors, comprising mean NTL radiance, population, and pixel count, using standardization parameters recalculated from the complete provincial dataset.
 
-The spatialization approach assumes that the relationships between economic output and the explanatory variables identified at the provincial level can also be applied at the commune level. However, independently generated commune-level predictions may not aggregate to the officially reported provincial GRDP. To maintain consistency between geographic levels, the commune-level predictions are therefore adjusted so that their population-weighted aggregate equals the corresponding reported provincial GRDP. Two adjustment approaches are considered: additive adjustment and proportional scaling.
+This spatialization procedure extends the relationships between GRDP per capita and the explanatory variables identified at the provincial level to a finer geographic resolution. It assumes that these relationships remain applicable at Level 2. However, the Level 1 and Level 2 predictor distributions differ substantially (Appendix Figure~\ref{fig:dataset_distributions}), with some Level 2 predictor values falling outside the ranges observed in the provincial training data. To limit the complexity of extrapolation under this distribution shift, the proposed approaches primarily adopt linear prediction structures. This consideration also informs the choice of modeling approaches, with more flexible nonlinear methods limited to the neural network examined in this study.
+
+Furthermore, independently generated level 2 predictions may not aggregate to the officially reported provincial GRDP per capita. To ensure consistency between geographic levels, each model's raw level 2 predictions are calibrated separately within each province to match the corresponding reported 2025 provincial GRDP per capita. Two alternative adjustment approaches are considered: additive adjustment and proportional scaling.
+
+Let $\hat{y}_{ij}$ denote the raw predicted GRDP per capita for commune $i$ in province $j$, $P_{ij}$ its population, and $g_j$ the reported 2025 provincial GRDP per capita. The raw population-weighted mean of the level 2 predictions within province $j$ is defined as
+
+\[
+\bar{y}_j^{\,\mathrm{raw}}
+=
+\frac{\sum_{i=1}^{n_j}P_{ij}\hat{y}_{ij}}
+{\sum_{i=1}^{n_j}P_{ij}},
+\]
+where $n_j$ is the number of communes in province $j$. Each adjustment procedure ensures that the population weighted mean of the resulting level 2 predictions equals $g_j$, provided its required denominator is nonzero.
 
 \subsubsection{Additive Adjustment}
 
-The additive approach applies the same adjustment to every commune within a province. Let $\hat{y}_{ij}$ denote the predicted GRDP per capita for commune $i$ in province $j$. The adjusted prediction is defined as:
+The additive approach adds the same province-specific amount to each level 2 prediction:
 
 \[
 \tilde{y}_{ij} = \hat{y}_{ij} + \delta_j,
 \]
-
-where $\delta_j$ is the province-specific adjustment calculated as:
+where $\delta_j$ is the province-specific adjustment calculated as
 
 \[
-\delta_j =
+\delta_j
+=
 \frac{
 g_j\sum_{i=1}^{n_j}P_{ij}
 -
 \sum_{i=1}^{n_j}P_{ij}\hat{y}_{ij}
 }{
 \sum_{i=1}^{n_j}P_{ij}
-},
+}
+=
+g_j-\bar{y}_j^{\,\mathrm{raw}},
 \]
+where $g_j$ is the reported provincial GRDP per capita, $P_{ij}$ is the population of commune $i$ in province $j$, and $n_j$ is the number of communes in province $j$. This adjustment ensures that the population-weighted mean of the adjusted level 2 predictions equals the reported provincial GRDP per capita.
 
-where $g_j$ is the reported provincial GRDP per capita, $P_{ij}$ is the population of commune $i$ in province $j$, and $n_j$ is the number of communes in province $j$. This adjustment ensures that the population-weighted average of the adjusted commune-level GRDP per capita equals the reported provincial GRDP per capita.
+Because the same constant is added to every prediction within a province, additive adjustment preserves the absolute differences between level 2 predictions and leaves their variance unchanged:
+
+\[
+\operatorname{Var}(\tilde{y}_{ij})
+=
+\operatorname{Var}(\hat{y}_{ij}).
+\]
+However, additive adjustment does not guarantee nonnegative predictions. If $\delta_j$ is sufficiently negative, communes with relatively low initial predictions may receive negative adjusted values. This is particularly problematic since negative GRDP per capita values are not economically meaningful. Thus, although additive adjustment preserves the original variation among level 2 predictions, it may still produce implausible estimates.
 
 \subsubsection{Proportional Scaling}
 
-Alternatively, the proportional scaling approach adjusts commune-level predictions by multiplying them by a common province-specific scaling factor. The scaling factor is calculated as:
+Alternatively, the proportional scaling approach adjusts level 2 predictions by multiplying them by a common province-specific scaling factor. The scaling factor is calculated as:
 
 \[
-s_j = \frac{g_j}{\bar{y}_j},
+s_j = \frac{g_j}{\bar{y}_j}.
 \]
-
-where $\bar{y}_j$ is the population-weighted average of the raw commune-level predictions within province $j$, defined as:
-
-\[
-\bar{y}_j =
-\frac{
-\sum_{i=1}^{n_j}P_{ij}\hat{y}_{ij}
-}{
-\sum_{i=1}^{n_j}P_{ij}
-}.
-\]
-
-The adjusted prediction for each commune is then:
+The scaled adjustment level 2 prediction is then:
 
 \[
 \tilde{y}_{ij}=s_j\hat{y}_{ij}.
 \]
 
-This approach preserves the relative proportions of the original commune-level predictions while ensuring that their population-weighted average matches the reported provincial GRDP per capita.
+
+This approach preserves the relative proportions of the original level 2 predictions while ensuring that their population-weighted average matches the reported provincial GRDP per capita. Unlike additive adjustment, proportional scaling changes the variance of the predictions according to the square of the scaling factor:
+
+\[
+\operatorname{Var}(\tilde{y}_{ij})
+=
+s_j^2\operatorname{Var}(\hat{y}_{ij}),
+\]
+where the variance is calculated across communes within province $j$. Consequently, scaling factors greater than one increase the dispersion of the predictions, whereas factors between zero and one reduce it.
+
+However, proportional scaling also has limitations when raw predictions contain negative values. When both $g_j$ and $\bar{y}_j$ are positive, the scaling factor is positive, meaning that negative raw predictions remain negative after adjustment. Thus, proportional scaling cannot eliminate negative predictions. Furthermore, if the weighted average of the raw predictions is close to zero, the resulting scaling factor can become excessively large, potentially amplifying the variation and producing extreme estimates. Therefore, proportional scaling is most appropriate when the raw predictions have a positive population-weighted average and are generally nonnegative.
 
 \section{Results}
 \label{sec:results}
-\subsection{Statistical analysis}
-During the training processes, we use the 2025 holdout to compute the $R^2$ and the $RMSE$. Table \ref{tab:model_comparison} shows the $R^2$ and the $RMSE$ of each of the implemented model on the 2025 
+
+\subsection{Model Performance at the Provincial Level}
+During the training processes, we use the 2025 holdout to compute the $R^2$ and the $\text{RMSE}$. Table \ref{tab:model_comparison} shows the $R^2$ and the $RMSE$ of each of the implemented model on the 2025 
 
 \begin{table}[htbp]
     \centering
     \caption{Model Performance Comparison}
     \label{tab:model_comparison}
-    \begin{tabular}{lrr}
+    \begin{tabular}{lrrrr}
         \hline
-        Model & $R^2$ & RMSE \\
+        & \multicolumn{2}{c}{Training} 
+        & \multicolumn{2}{c}{Holdout} \\
+        \cline{2-3} \cline{4-5}
+        Model & RMSE & $R^2$ & RMSE & $R^2$ \\
         \hline
-        Ordinary Least Squares & 0.37315 & 35.95181 \\
-        Constrained Linear Regression & 0.38352 & 35.65298 \\
-        Constrained Ridge Regression & 0.38499 & 35.61068 \\
-        Geographically Weighted Regression (Max Rad) & 0.44740 & 33.75546 \\
-        Geographically Weighted Regression (Centroid) & 0.49514 & 32.26432 \\
-        Neural Network & 0.93536 & 11.54476 \\
+        Ordinary Least Squares & 27.103 & 0.473 & 0.37315 & 35.95181 \\
+        Constrained Linear Regression &  &  & 0.38352 & 35.65298 \\
+        Constrained Ridge Regression &  &  & 0.38499 & 35.61068 \\
+        Geographically Weighted Regression (Max Rad) &  &  & 0.44740 & 33.75546 \\
+        Geographically Weighted Regression (Centroid) &  &  & 0.49514 & 32.26432 \\
+        Neural Network &  &  & 0.93536 & 11.54476 \\
         \hline
     \end{tabular}
 \end{table}
 
-We can see that imposing the aggregation constraints has a negligible impact on predictive performance. Compared with OLS, the constrained regression increases the RMSE by only $0.17\%$, while $R^2$ decreases slightly from $0.4730$ to $0.4712$. Thus, the different between the constrained and the unconstrained model are minimal
+Looking at the Ordinary Least Squares and the constrained linear regression, we can see that imposing the aggregation constraints has a negligible impact on predictive performance. Compared with OLS, the constrained regression increases the RMSE by only $k\%$ from $35.95181$ to $35.65298$ in the 2025 holdout prediction, and $R^2$ increase from $0.37315$ to $0.$. Thus, the different between the constrained and the unconstrained model are minimal
 
 \subsection{Predictions at a finer spatial scale}
 

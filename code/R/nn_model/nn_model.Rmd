@@ -1,6 +1,9 @@
 ---
 title: "Neural Network Model"
 output:
+  pdf_document:
+    toc: true
+    toc_depth: '4'
   html_document:
     highlight: pygments
     theme: cerulean
@@ -9,9 +12,6 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
-  pdf_document:
-    toc: true
-    toc_depth: '4'
 editor_options:
   markdown:
     wrap: sentence
@@ -107,12 +107,29 @@ provincial_population_data <- read.csv(
 
 The population variables in `regression_data` and `provincial_population_data` are converted from thousands of people to the number of persons.
 
+The mean radiance variable was transformed using the natural logarithm of one plus its value:
+
+\[
+\text{mean\_radiance}_{i}^{*}
+=
+\ln\left(1+\text{mean\_radiance}_{i}\right).
+\]
+
 ```{r}
 # Provincial population data are in thousands; convert to persons.
 regression_data$population <- regression_data$population * 1000
 provincial_population_data[, as.character(2020:2025)] <-
   provincial_population_data[, as.character(2020:2025)] * 1000
+
+# Change the mean_radiance into ln(1 + mean_radiance)
+regression_data$mean_radiance <- log1p(
+  regression_data$mean_radiance
+)
+prediction_data$mean_radiance <- log1p(
+  prediction_data$mean_radiance
+)
 ```
+
 
 ### Splitting the Training and Testing Sets
 
