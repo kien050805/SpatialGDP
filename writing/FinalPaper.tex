@@ -415,7 +415,7 @@ However, additive adjustment does not guarantee nonnegative predictions. If $\de
 Alternatively, the proportional scaling approach adjusts level 2 predictions by multiplying them by a common province-specific scaling factor. The scaling factor is calculated as:
 
 \[
-s_j = \frac{g_j}{\bar{y}_j}.
+s_j = \frac{g_j}{\bar{y}_j^{\,\mathrm{raw}}}.
 \]
 The scaled adjustment level 2 prediction is then:
 
@@ -439,30 +439,36 @@ However, proportional scaling also has limitations when raw predictions contain 
 \label{sec:results}
 
 \subsection{Model Performance at the Provincial Level}
-During the training processes, we use the 2025 holdout to compute the $R^2$ and the $\text{RMSE}$. Table \ref{tab:model_comparison} shows the $R^2$ and the $RMSE$ of each of the implemented model on the 2025 
+Table~\ref{tab:model_comparison} reports training fit and 2025 holdout performance for the six evaluated model configurations. RMSE is reported in million VND per person; lower RMSE and higher $R^2$ indicate closer predictions to the observed provincial GRDP per capita.
 
 \begin{table}[htbp]
     \centering
-    \caption{Model Performance Comparison}
+    \caption{Training and 2025 holdout performance by model}
     \label{tab:model_comparison}
     \begin{tabular}{lrrrr}
         \hline
         & \multicolumn{2}{c}{Training} 
-        & \multicolumn{2}{c}{Holdout} \\
+        & \multicolumn{2}{c}{2025 holdout} \\
         \cline{2-3} \cline{4-5}
         Model & RMSE & $R^2$ & RMSE & $R^2$ \\
         \hline
-        Ordinary Least Squares & 27.103 & 0.473 & 0.37315 & 35.95181 \\
-        Constrained Linear Regression &  &  & 0.38352 & 35.65298 \\
-        Constrained Ridge Regression &  &  & 0.38499 & 35.61068 \\
-        Geographically Weighted Regression (Max Rad) &  &  & 0.44740 & 33.75546 \\
-        Geographically Weighted Regression (Centroid) &  &  & 0.49514 & 32.26432 \\
-        Neural Network &  &  & 0.93536 & 11.54476 \\
+        Ordinary Least Squares (OLS) & 27.1031 & 0.4735 & 35.3103 & 0.3953 \\
+        Constrained Linear Regression & 27.1439 & 0.4719 & 34.9834 & 0.4065 \\
+        Constrained Ridge Regression & 27.1444 & 0.4719 & 34.9827 & 0.4065 \\
+        GWR (maximum-radiance location) & 24.1575 & 0.5817 & 33.7555 & 0.4474 \\
+        GWR (centroid) & 22.7498 & 0.6290 & 32.2643 & 0.4951 \\
+        Neural Network & 2.1042 & 0.9968 & 9.9116 & 0.9524 \\
         \hline
     \end{tabular}
+
+    \smallskip
+
+    \parbox{\linewidth}{\footnotesize\textit{Note.} RMSE is in million VND per person.}
 \end{table}
 
-Looking at the Ordinary Least Squares and the constrained linear regression, we can see that imposing the aggregation constraints has a negligible impact on predictive performance. Compared with OLS, the constrained regression increases the RMSE by only $k\%$ from $35.95181$ to $35.65298$ in the 2025 holdout prediction, and $R^2$ increase from $0.37315$ to $0.$. Thus, the different between the constrained and the unconstrained model are minimal
+The OLS, constrained linear, and constrained ridge models have similar training performance, while the constrained models show slightly lower RMSE and higher $R^2$ on the 2025 holdout than OLS. The difference between linear and ridge regression is negligible at the reported precision. Both GWR specifications improve on the global linear models in training and holdout performance; the centroid specification performs better than the maximum-radiance-location specification on both sets. All models except the neural network use linear prediction structures: GWR xwpermits coefficients to vary spatially but remains linear in the predictors at each location. Thus, among the non-neural models, the results favor spatially varying relationships, especially when locations are represented by centroids.
+
+The neural network is the only model with a nonlinear prediction structure. It has the strongest reported fit on both sets, but its training RMSE is much lower and its training $R^2$ much higher than its corresponding holdout metrics. The holdout RMSE is approximately 4.7 times the training RMSE, and $R^2$ declines by about 0.044. This substantial train--holdout gap raises concern about overfitting. At the same time, the neural network retains the best 2025 holdout scores, so the gap does not mean that it performs poorly relative to the other models on this holdout. Its flexible structure may capture patterns specific to the training observations; interpretation is necessarily cautious given the limited provincial sample (170 provincial-year training observations) and the use of the 2025 holdout for hyperparameter selection. The holdout results therefore provide evidence of performance for 2025, but not an independent estimate of generalization to other years.
 
 \subsection{Predictions at a finer spatial scale}
 

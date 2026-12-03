@@ -1,6 +1,9 @@
 ---
 title: "Ridge Model"
 output:
+  pdf_document:
+    toc: true
+    toc_depth: '4'
   html_document:
     highlight: pygments
     theme: cerulean
@@ -9,9 +12,6 @@ output:
     toc_float:
       collapsed: true
       smooth_scroll: true
-  pdf_document:
-    toc: true
-    toc_depth: '4'
 editor_options:
   markdown:
     wrap: sentence
