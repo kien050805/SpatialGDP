@@ -22,7 +22,7 @@ esac
 
 # Define plotting configurations.
 metrics=("additive_predictions" "scaled_predictions")
-provinces=("Ha Noi" "Lam Dong" "Quang Ninh" "Ho Chi Minh city")
+provinces=("Ha Noi" "Lam Dong" "Quang Ninh" "Khanh Hoa" "Ho Chi Minh city")
 
 # Plot each selected model.
 for model in "${selected_models[@]}"; do
