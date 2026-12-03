@@ -229,7 +229,7 @@ make_prediction <- function(model, newdata) {
 ```
 
 #### Hidden units and decay rate
-For the choice of hidden units and decay rate, we search evaluates hidden layers of size \(1,2,3,5\) crossed with weight-decay values \(0,0.01,0.1,1\).
+For the choice of hidden units and decay rate, we search evaluates hidden layers of size \(1,2,3,...,14\) crossed with weight-decay values \(0,0.01,0.1,1\).
 
 ```{r}
 hidden_units_grid <- seq(1, 14)

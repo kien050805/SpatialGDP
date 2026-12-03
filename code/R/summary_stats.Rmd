@@ -493,6 +493,118 @@ kable(
 )
 ```
 
+### Regression and prediction distribution comparison
+
+The overlaid histograms compare the shared predictors across geographic
+levels. Regression population is converted from thousands to people to match
+the prediction data. Each histogram shows the within-dataset share of
+observations, rather than raw counts, because the datasets have different
+sample sizes. The log10(1 + value) x-axis retains zero values while making
+the highly skewed distributions and their upper tails visible. The datasets
+represent different geographic levels and periods, so the comparison is
+descriptive rather than like-for-like.
+
+```{r dataset-distribution-comparison}
+distribution_comparison_data <- bind_rows(
+  eda_data %>%
+    transmute(
+      dataset = "Regression (Level 1; 2020-2025)",
+      population = population * 1000,
+      mean_radiance,
+      pixel_count
+    ),
+  prediction_eda %>%
+    transmute(
+      dataset = "Prediction (Level 2; 2025)",
+      population,
+      mean_radiance,
+      pixel_count
+    )
+) %>%
+  tidyr::pivot_longer(
+    cols = c(population, mean_radiance, pixel_count),
+    names_to = "variable",
+    values_to = "value"
+  ) %>%
+  filter(is.finite(value)) %>%
+  mutate(
+    variable = factor(
+      variable,
+      levels = c("population", "mean_radiance", "pixel_count"),
+      labels = c(
+        "Population (people)",
+        "Mean radiance (nW/cm^2/sr)",
+        "Pixel count"
+      )
+    )
+  )
+
+distribution_comparison_plot <- ggplot(
+  distribution_comparison_data,
+  aes(
+    x = log10(1 + value),
+    fill = dataset,
+    color = dataset,
+    group = dataset
+  )
+) +
+  geom_histogram(
+    aes(y = after_stat(count / sum(count))),
+    position = "identity",
+    bins = 40,
+    alpha = 0.35,
+    linewidth = 0.3
+  ) +
+  facet_wrap(~variable, scales = "free", ncol = 3) +
+  scale_fill_manual(
+    values = c(
+      "Regression (Level 1; 2020-2025)" = "#2C7FB8",
+      "Prediction (Level 2; 2025)" = "#D95F0E"
+    )
+  ) +
+  scale_color_manual(
+    values = c(
+      "Regression (Level 1; 2020-2025)" = "#2C7FB8",
+      "Prediction (Level 2; 2025)" = "#D95F0E"
+    )
+  ) +
+  scale_x_continuous(
+    labels = function(x) {
+      format(round(10^x - 1), big.mark = ",", scientific = FALSE, trim = TRUE)
+    }
+  ) +
+  labs(
+    x = expression(log[10](1 + x) ~ "(tick labels in original units)"),
+    y = "Share of observations per bin",
+    fill = NULL,
+    color = NULL
+  ) +
+  theme_minimal(base_size = 10) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.minor = element_blank(),
+    strip.text = element_text(face = "bold")
+  )
+```
+
+```{r save-dataset-distribution-comparison, include=FALSE}
+distribution_comparison_path <- file.path(
+  figure_output_dir,
+  "summary_stats_dataset_distribution_comparison.png"
+)
+ggsave(
+  distribution_comparison_path,
+  distribution_comparison_plot,
+  width = 11.25,
+  height = 4.2,
+  dpi = 300
+)
+```
+
+```{r show-dataset-distribution-comparison, echo=FALSE}
+knitr::include_graphics(distribution_comparison_path)
+```
+
 ### Predictor correlations
 
 ```{r prediction-correlation-table}
