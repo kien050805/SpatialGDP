@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import PowerNorm
 
+from map_plotting import create_map_figure, save_map_figure
 from utils import name_slug
 
 
@@ -255,9 +256,8 @@ def create_figure(
     upper_limit = float(positive_radiance.quantile(0.995))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    figure, axis = plt.subplots(figsize=(8, 10), layout="constrained")
-    figure.set_facecolor("#11100f")
-    axis.set_facecolor("#11100f")
+    figure, axis = create_map_figure()
+    axis.set_facecolor("black")
     image = axis.imshow(
         radiance_grid,
         extent=extent,
@@ -274,22 +274,23 @@ def create_figure(
         f"{subject} | NPP-VIIRS Nighttime Radiance | Level {level} | {year}",
         loc="left",
         pad=12,
-        color="#f2eee8",
+        color="#242424",
     )
-    axis.set_xlabel("Longitude", color="#d8d3cb")
-    axis.set_ylabel("Latitude", color="#d8d3cb")
-    axis.tick_params(colors="#d8d3cb")
+    axis.set_xlabel("Longitude", color="#333333")
+    axis.set_ylabel("Latitude", color="#333333")
+    axis.tick_params(colors="#333333", labelcolor="#333333")
+    axis.set_axisbelow(True)
     for spine in axis.spines.values():
-        spine.set_color("#5c5750")
+        spine.set_color("#aaaaaa")
     axis.set_aspect("equal", adjustable="box")
     axis.set_xlim(float(boundaries.total_bounds[0]), float(boundaries.total_bounds[2]))
     axis.set_ylim(float(boundaries.total_bounds[1]), float(boundaries.total_bounds[3]))
     colorbar = figure.colorbar(image, ax=axis, fraction=0.045, pad=0.03)
-    colorbar.ax.set_facecolor("#11100f")
-    colorbar.set_label("Radiance (99.5th percentile stretch)", color="#d8d3cb")
-    colorbar.ax.tick_params(colors="#d8d3cb")
-    colorbar.outline.set_edgecolor("#5c5750")
-    figure.savefig(output_path, dpi=250, facecolor="#11100f")
+    colorbar.ax.set_facecolor("white")
+    colorbar.set_label("Radiance (99.5th percentile stretch)", color="#333333")
+    colorbar.ax.tick_params(colors="#333333")
+    colorbar.outline.set_edgecolor("#aaaaaa")
+    save_map_figure(figure, output_path)
     plt.close(figure)
     print(f"Saved figure to {output_path.resolve()}")
 

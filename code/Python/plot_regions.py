@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from map_plotting import create_map_figure, save_map_figure
 from utils import name_slug
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -211,7 +212,7 @@ def create_figure(
         raise ValueError(f"Metric {metric!r} contains no finite numeric values.")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    figure, axis = plt.subplots(figsize=(8, 10), layout="constrained")
+    figure, axis = create_map_figure()
     merged.plot(
         column=metric,
         ax=axis,
@@ -228,9 +229,14 @@ def create_figure(
         loc="left",
         pad=12,
     )
-    axis.set_axis_off()
+    axis.set_xlabel("Longitude")
+    axis.set_ylabel("Latitude")
+    axis.tick_params(colors="#333333", labelcolor="#333333")
     axis.set_aspect("equal", adjustable="box")
-    figure.savefig(output_path, dpi=250, bbox_inches="tight")
+    min_x, min_y, max_x, max_y = boundaries.total_bounds
+    axis.set_xlim(min_x, max_x)
+    axis.set_ylim(min_y, max_y)
+    save_map_figure(figure, output_path)
     plt.close(figure)
     print(f"Saved figure to {output_path.resolve()}")
     if missing.any():

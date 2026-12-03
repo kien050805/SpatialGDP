@@ -51,6 +51,8 @@ Pass script arguments after the filename as usual:
 
 ## Spatial Visualization
 
+The `plot_pixels.py` and `plot_regions.py` map generators use a shared 8-by-10-inch white canvas at 250 dpi to keep their exported dimensions consistent.
+
 ### Plot VIIRS Pixels
 
 ```bash
