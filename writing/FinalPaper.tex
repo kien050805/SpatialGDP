@@ -149,9 +149,22 @@ The spatial distribution of NTL radiance across Vietnam in 2025 is shown in Figu
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.5\linewidth]{level1_viirs_radiance_2025.png}
-    \caption{Nationwide distribution of VIIRS nighttime radiance and provincial administrative boundaries in Vietnam, 2025}
-    \label{fig:level1_viirs_radiance_2025}
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{level1_viirs_radiance_2025.png}
+        \caption{Nationwide distribution of VIIRS nighttime radiance}
+        \label{fig:level1_viirs_radiance_2025}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{level1_grdp_per_capita_2025.png}
+        \caption{Provincial GRDP per capita}
+        \label{fig:level1_grdp_per_capita_2025}
+    \end{subfigure}
+
+    \caption{Spatial distribution of nighttime radiance and GRDP per capita across Vietnam, 2025}
+    \label{fig:level1_spatial_distribution_2025}
 \end{figure}
 
 Quang Ninh recorded the highest GRDP per capita in Vietnam in 2025, at 261.2 million VND (approximately USD 10,000). Its high economic output is largely associated with its coal industry and tourism services~\parencite{NSO:quang-ninh-2025}. The province is also home to Ha Long Bay, a UNESCO World Heritage Site and one of Vietnam's major tourist destinations. However, the coastal geography of this area presents a potential limitation when measuring nighttime radiance. Some tourism-related infrastructure, including hotels and other buildings constructed over coastal waters, may lie outside Vietnam's mapped land boundary. Figure~\ref{fig:quang_ninh_google_maps} illustrates coastal development and land reclamation in the Bai Chay area. Consequently, NTL radiance from these structures may not be captured when extracting radiance within the provincial administrative boundaries. This could lead to an underestimation of the nighttime radiance associated with tourism activities in Quang Ninh.
