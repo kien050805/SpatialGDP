@@ -1,0 +1,21 @@
+"Measure","Model_A","Model_B","Pair","Communes","Pearson_r","Mean_difference_B_minus_A","Median_difference_B_minus_A","Mean_absolute_difference","RMSE_difference"
+"Additive adjustment","GWR (centroid)","GWR (maximum-radiance location)","GWR centroid vs GWR max-rad",3321,0.992007095285045,0.314725586903988,-0.0572960001606972,3.81676814899393,6.48836680916978
+"Additive adjustment","GWR (centroid)","Linear model","GWR centroid vs Linear",3321,0.860976289083081,3.15774069415111,0.868559551753691,15.8516638682336,26.3211689812136
+"Additive adjustment","GWR (centroid)","Neural network","GWR centroid vs Neural net",3321,0.811470260539486,6.95165638692214,4.1924617224512,18.7239958017069,30.8787530628166
+"Additive adjustment","GWR (centroid)","Ridge model","GWR centroid vs Ridge",3321,0.861066062902513,3.1477956128562,0.868892998448501,15.8542671905513,26.3123072266797
+"Additive adjustment","GWR (maximum-radiance location)","Linear model","GWR max-rad vs Linear",3321,0.87405618948566,2.84301510724713,0.707678672713001,15.837725182007,25.0251240845275
+"Additive adjustment","GWR (maximum-radiance location)","Neural network","GWR max-rad vs Neural net",3321,0.827962459121683,6.63693080001816,4.7438526916183,18.5049293848349,29.4941286359144
+"Additive adjustment","GWR (maximum-radiance location)","Ridge model","GWR max-rad vs Ridge",3321,0.874134419524427,2.83307002595222,0.703546223081901,15.8409667661559,25.0168965645549
+"Additive adjustment","Linear model","Neural network","Linear vs Neural net",3321,0.971557905300097,3.79391569277102,3.51997578545431,9.19302464816209,11.3907277006254
+"Additive adjustment","Linear model","Ridge model","Linear vs Ridge",3321,0.99999979478264,-0.00994508129491079,-0.0117429386047121,0.0245646471938515,0.0313133005140904
+"Additive adjustment","Neural network","Ridge model","Neural net vs Ridge",3321,0.971425828301324,-3.80386077406594,-3.535945855617,9.21595707460971,11.41855069947
+"Proportional scaling","GWR (centroid)","GWR (maximum-radiance location)","GWR centroid vs GWR max-rad",3321,0.992714426862374,0.554234776279203,-0.0548078986100933,3.68401637022916,5.9637113050131
+"Proportional scaling","GWR (centroid)","Linear model","GWR centroid vs Linear",3321,0.910802151723414,3.03611710163817,1.575784441266,11.9618101973325,20.5726465221068
+"Proportional scaling","GWR (centroid)","Neural network","GWR centroid vs Neural net",3321,0.838384661046814,6.76530127743285,5.7326127102543,17.4427518296485,27.8092378336032
+"Proportional scaling","GWR (centroid)","Ridge model","GWR centroid vs Ridge",3321,0.910872558730428,3.03123183994361,1.5712964930394,11.9591465370912,20.5643585381064
+"Proportional scaling","GWR (maximum-radiance location)","Linear model","GWR max-rad vs Linear",3321,0.917650467926232,2.48188232535897,1.63711475550089,11.8292567563556,19.5774474088251
+"Proportional scaling","GWR (maximum-radiance location)","Neural network","GWR max-rad vs Neural net",3321,0.852782562219724,6.21106650115364,6.0835024562298,16.6379328414598,26.3486373769439
+"Proportional scaling","GWR (maximum-radiance location)","Ridge model","GWR max-rad vs Ridge",3321,0.917707941527886,2.47699706366441,1.63767046493297,11.8270227687762,19.5703886485637
+"Proportional scaling","Linear model","Neural network","Linear vs Neural net",3321,0.967160037735624,3.72918417579467,2.5771811388172,9.06037112020314,11.9379756737599
+"Proportional scaling","Linear model","Ridge model","Linear vs Ridge",3321,0.999999932334477,-0.00488526169455186,-0.00549000731470528,0.0129748620689046,0.0174002916627048
+"Proportional scaling","Neural network","Ridge model","Neural net vs Ridge",3321,0.967076852136595,-3.73406943748923,-2.5804048593339,9.0725401364962,11.9536732294891

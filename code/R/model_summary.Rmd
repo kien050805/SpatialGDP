@@ -1,0 +1,735 @@
+---
+title: "Commune-Level GRDP Prediction Comparisons"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center",
+  dpi = 160
+)
+figure_output_dir <- here::here("figures/model_summary")
+prediction_output_dir <- here::here("data/predicted_data")
+dir.create(figure_output_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+```{r libraries, include=FALSE}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(knitr)
+library(tidyr)
+```
+
+## Prediction data
+
+The analysis discovers every model-level-2 prediction CSV in the existing
+`data/predicted_data` model directories. Both `additive_predictions` and
+`scaled_predictions` are compared in million VND per person. All model
+comparisons match the same commune using normalized province and commune names.
+
+```{r load-predictions}
+prediction_files <- list.files(
+  prediction_output_dir,
+  pattern = "_level2_predictions\\.csv$",
+  recursive = TRUE,
+  full.names = TRUE
+)
+
+if (length(prediction_files) == 0L) {
+  stop("No model-level-2 prediction CSV files were found.")
+}
+
+known_model_labels <- c(
+  linear_model = "Linear model",
+  ridge_model = "Ridge model",
+  nn_model = "Neural network",
+  gw_model_centroid = "GWR (centroid)",
+  gw_model_max_rad = "GWR (maximum-radiance location)"
+)
+
+label_model <- function(model_key) {
+  if (model_key %in% names(known_model_labels)) {
+    return(unname(known_model_labels[[model_key]]))
+  }
+  words <- gsub("_", " ", model_key, fixed = TRUE)
+  paste(tools::toTitleCase(words), "model")
+}
+
+model_keys <- sort(sub(
+  "_level2_predictions\\.csv$",
+  "",
+  basename(prediction_files)
+))
+if (anyDuplicated(model_keys)) {
+  stop("Multiple prediction files map to the same model identifier.")
+}
+model_labels <- stats::setNames(
+  vapply(model_keys, label_model, character(1)),
+  model_keys
+)
+known_short_labels <- c(
+  linear_model = "Linear",
+  ridge_model = "Ridge",
+  nn_model = "Neural net",
+  gw_model_centroid = "GWR centroid",
+  gw_model_max_rad = "GWR max-rad"
+)
+model_short_labels <- stats::setNames(
+  vapply(model_keys, function(model_key) {
+    if (model_key %in% names(known_short_labels)) {
+      return(unname(known_short_labels[[model_key]]))
+    }
+    unname(model_labels[[model_key]])
+  }, character(1)),
+  model_keys
+)
+known_order <- intersect(names(known_model_labels), model_keys)
+model_order <- c(
+  unname(known_model_labels[known_order]),
+  unname(model_labels[setdiff(model_keys, known_order)])
+)
+
+read_model_predictions <- function(path) {
+  file_name <- basename(path)
+  model_key <- sub("_level2_predictions\\.csv$", "", file_name)
+
+  predictions <- read.csv(path, check.names = FALSE)
+  required_columns <- c(
+    "name",
+    "level_1",
+    "additive_predictions",
+    "scaled_predictions"
+  )
+  missing_columns <- setdiff(required_columns, names(predictions))
+  if (length(missing_columns) > 0L) {
+    stop(
+      "Prediction file is missing required columns (",
+      paste(missing_columns, collapse = ", "),
+      "): ",
+      path
+    )
+  }
+
+  if (nrow(predictions) == 0L) {
+    stop("Prediction file has no rows: ", path)
+  }
+
+  prediction_values <- predictions %>%
+    transmute(
+      Additive = as.numeric(additive_predictions),
+      Scaled = as.numeric(scaled_predictions)
+    )
+  if (any(!is.finite(as.matrix(prediction_values)))) {
+    stop("Prediction file contains missing or non-finite predictions: ", path)
+  }
+
+  output <- data.frame(
+    Province = trimws(as.character(predictions$level_1)),
+    Commune = trimws(as.character(predictions$name)),
+    Province_key = tolower(trimws(as.character(predictions$level_1))),
+    Commune_key = tolower(trimws(as.character(predictions$name))),
+    model_key = model_key,
+    Model = unname(model_labels[[model_key]]),
+    prediction_values,
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+  if (anyDuplicated(output[c("Province_key", "Commune_key")])) {
+    stop("Duplicate province-commune identifiers found in: ", path)
+  }
+  output
+}
+
+model_prediction_data <- bind_rows(lapply(prediction_files, read_model_predictions))
+
+if (any(model_prediction_data$Province_key == "") ||
+    any(model_prediction_data$Commune_key == "")) {
+  stop("Prediction data contain an empty province or commune name.")
+}
+
+reference_ids <- with(
+  model_prediction_data[model_prediction_data$model_key == model_keys[1], ],
+  paste(Province_key, Commune_key, sep = "\r")
+)
+for (model_key in model_keys[-1]) {
+  model_rows <- model_prediction_data[
+    model_prediction_data$model_key == model_key,
+  ]
+  model_ids <- paste(model_rows$Province_key, model_rows$Commune_key, sep = "\r")
+  if (!setequal(reference_ids, model_ids)) {
+    stop(
+      "Province-commune identifiers do not match across model files: ",
+      model_key
+    )
+  }
+}
+
+prediction_data <- model_prediction_data %>%
+  pivot_longer(
+    cols = c(Additive, Scaled),
+    names_to = "Measure",
+    values_to = "Predicted_GRDP_per_capita"
+  ) %>%
+  mutate(
+    Measure = factor(
+      Measure,
+      levels = c("Additive", "Scaled"),
+      labels = c("Additive adjustment", "Proportional scaling")
+    ),
+    Model = factor(Model, levels = model_order)
+  )
+
+prediction_sources <- data.frame(
+  Model = vapply(prediction_files, function(path) {
+    model_key <- sub("_level2_predictions\\.csv$", "", basename(path))
+    unname(model_labels[[model_key]])
+  }, character(1)),
+  Source_file = basename(prediction_files),
+  stringsAsFactors = FALSE
+) %>%
+  arrange(factor(Model, levels = model_order))
+
+write.csv(
+  prediction_sources,
+  file.path(figure_output_dir, "model_prediction_sources.csv"),
+  row.names = FALSE
+)
+
+if (length(model_keys) < 2L) {
+  stop("At least two model prediction files are required for model comparisons.")
+}
+
+aligned_predictions <- model_prediction_data %>%
+  filter(model_key == model_keys[1]) %>%
+  select(Province, Commune, Province_key, Commune_key)
+aligned_keys <- paste(
+  aligned_predictions$Province_key,
+  aligned_predictions$Commune_key,
+  sep = "\r"
+)
+
+for (model_key in model_keys) {
+  model_rows <- model_prediction_data[
+    model_prediction_data$model_key == model_key,
+  ]
+  model_row_keys <- paste(model_rows$Province_key, model_rows$Commune_key, sep = "\r")
+  model_row_order <- match(aligned_keys, model_row_keys)
+  aligned_predictions[[paste(model_key, "Additive", sep = "__")]] <-
+    model_rows$Additive[model_row_order]
+  aligned_predictions[[paste(model_key, "Scaled", sep = "__")]] <-
+    model_rows$Scaled[model_row_order]
+}
+
+model_pairs <- combn(model_keys, 2, simplify = FALSE)
+prediction_measures <- c(
+  "Additive adjustment" = "Additive",
+  "Proportional scaling" = "Scaled"
+)
+
+pairwise_comparison_data <- bind_rows(lapply(
+  names(prediction_measures),
+  function(measure_label) {
+    value_column <- unname(prediction_measures[[measure_label]])
+    bind_rows(lapply(model_pairs, function(model_pair) {
+      model_a <- model_pair[1]
+      model_b <- model_pair[2]
+      values_a <- aligned_predictions[[
+        paste(model_a, value_column, sep = "__")
+      ]]
+      values_b <- aligned_predictions[[
+        paste(model_b, value_column, sep = "__")
+      ]]
+      data.frame(
+        Province = aligned_predictions$Province,
+        Commune = aligned_predictions$Commune,
+        Measure = measure_label,
+        Model_A = unname(model_labels[[model_a]]),
+        Model_B = unname(model_labels[[model_b]]),
+        Pair = paste(
+          unname(model_short_labels[[model_a]]),
+          "vs",
+          unname(model_short_labels[[model_b]])
+        ),
+        Prediction_A = values_a,
+        Prediction_B = values_b,
+        Difference_B_minus_A = values_b - values_a,
+        stringsAsFactors = FALSE
+      )
+    }))
+  }
+)) %>%
+  mutate(
+    Measure = factor(Measure, levels = names(prediction_measures)),
+    Pair = factor(Pair, levels = vapply(model_pairs, function(model_pair) {
+      paste(
+        unname(model_short_labels[[model_pair[1]]]),
+        "vs",
+        unname(model_short_labels[[model_pair[2]]])
+      )
+    }, character(1)))
+  )
+
+pairwise_agreement <- bind_rows(lapply(
+  names(prediction_measures),
+  function(measure_label) {
+    value_column <- unname(prediction_measures[[measure_label]])
+    model_values <- lapply(model_keys, function(model_key) {
+      aligned_predictions[[
+        paste(model_key, value_column, sep = "__")
+      ]]
+    })
+    names(model_values) <- model_keys
+    correlation_matrix <- cor(as.data.frame(model_values))
+    as.data.frame(as.table(correlation_matrix)) %>%
+      setNames(c("Model_A_key", "Model_B_key", "Pearson_r")) %>%
+      mutate(
+        Measure = measure_label,
+        Model_A = unname(model_labels[as.character(Model_A_key)]),
+        Model_B = unname(model_labels[as.character(Model_B_key)])
+      ) %>%
+      select(Measure, Model_A, Model_B, Pearson_r)
+  }
+))
+
+write.csv(
+  pairwise_agreement,
+  file.path(figure_output_dir, "pairwise_model_correlations.csv"),
+  row.names = FALSE
+)
+```
+
+## Overall prediction distributions
+
+The density and histogram views compare the commune-level distributions using
+the same GRDP-per-capita units. The density overlay emphasizes distribution
+shape; the faceted histograms show each model separately with a shared
+horizontal scale.
+
+```{r distribution-plots, fig.width=11, fig.height=6}
+prediction_density_plot <- ggplot(
+  prediction_data,
+  aes(x = Predicted_GRDP_per_capita, color = Model, fill = Model)
+) +
+  geom_density(alpha = 0.12, linewidth = 0.8, na.rm = TRUE) +
+  facet_wrap(~Measure, ncol = 1, scales = "free_y") +
+  labs(
+    title = "Commune-Level Predicted GRDP per Capita by Model",
+    x = "Predicted GRDP per capita (million VND/person)",
+    y = "Density",
+    color = "Model",
+    fill = "Model"
+  ) +
+  theme_minimal()
+
+ggsave(
+  file.path(figure_output_dir, "commune_prediction_density_by_model.png"),
+  prediction_density_plot,
+  width = 11,
+  height = 6,
+  dpi = 160
+)
+
+prediction_histogram_plot <- ggplot(
+  prediction_data,
+  aes(x = Predicted_GRDP_per_capita, fill = Model)
+) +
+  geom_histogram(bins = 45, color = "white", linewidth = 0.15) +
+  facet_grid(Measure ~ Model, scales = "free_y") +
+  labs(
+    title = "Commune-Level Predicted GRDP per Capita Distributions",
+    x = "Predicted GRDP per capita (million VND/person)",
+    y = "Number of communes"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+ggsave(
+  file.path(figure_output_dir, "commune_prediction_histograms_by_model.png"),
+  prediction_histogram_plot,
+  width = 11,
+  height = 8,
+  dpi = 160
+)
+```
+
+```{r show-distribution-plots, echo=FALSE, results="asis"}
+knitr::include_graphics(c(
+  file.path(figure_output_dir, "commune_prediction_density_by_model.png"),
+  file.path(figure_output_dir, "commune_prediction_histograms_by_model.png")
+))
+```
+
+## Pairwise model comparisons
+
+Each point in a prediction scatterplot represents the same commune in two
+models; the 45-degree line marks equal predictions. Difference plots show
+Model B minus Model A, so positive values indicate that Model B predicts a
+higher GRDP per capita. All panels use matched province-commune identifiers.
+
+```{r pairwise-model-plots, fig.width=12, fig.height=10}
+pairwise_scatter_paths <- character()
+pairwise_difference_paths <- character()
+
+for (measure_label in names(prediction_measures)) {
+  measure_data <- pairwise_comparison_data %>%
+    filter(Measure == measure_label)
+  measure_slug <- gsub("[^a-z0-9]+", "_", tolower(measure_label))
+
+  scatter_plot <- ggplot(
+    measure_data,
+    aes(x = Prediction_A, y = Prediction_B)
+  ) +
+    geom_point(alpha = 0.18, size = 0.55, color = "#2C7FB8") +
+    geom_abline(
+      slope = 1,
+      intercept = 0,
+      linetype = "dashed",
+      color = "#D95F0E"
+    ) +
+    facet_wrap(~Pair, ncol = 3) +
+    coord_equal() +
+    labs(
+      title = paste("Pairwise Commune Predictions:", measure_label),
+      x = "Model A predicted GRDP per capita (million VND/person)",
+      y = "Model B predicted GRDP per capita (million VND/person)"
+    ) +
+    theme_minimal()
+
+  scatter_path <- file.path(
+    figure_output_dir,
+    paste0("pairwise_prediction_scatter_", measure_slug, ".png")
+  )
+  ggsave(scatter_path, scatter_plot, width = 12, height = 10, dpi = 160)
+  pairwise_scatter_paths <- c(pairwise_scatter_paths, scatter_path)
+
+  difference_plot <- ggplot(
+    measure_data,
+    aes(x = Difference_B_minus_A)
+  ) +
+    geom_histogram(bins = 45, fill = "#2C7FB8", color = "white") +
+    geom_vline(
+      xintercept = 0,
+      linetype = "dashed",
+      color = "#D95F0E",
+      linewidth = 0.7
+    ) +
+    facet_wrap(~Pair, ncol = 3, scales = "free") +
+    labs(
+      title = paste("Pairwise Prediction Differences:", measure_label),
+      subtitle = "Difference is Model B minus Model A",
+      x = "Difference in predicted GRDP per capita (million VND/person)",
+      y = "Number of communes"
+    ) +
+    theme_minimal()
+
+  difference_path <- file.path(
+    figure_output_dir,
+    paste0("pairwise_prediction_differences_", measure_slug, ".png")
+  )
+  ggsave(difference_path, difference_plot, width = 12, height = 10, dpi = 160)
+  pairwise_difference_paths <- c(pairwise_difference_paths, difference_path)
+}
+
+pairwise_difference_summary <- pairwise_comparison_data %>%
+  group_by(Measure, Model_A, Model_B, Pair) %>%
+  summarise(
+    Communes = n(),
+    Pearson_r = cor(Prediction_A, Prediction_B),
+    Mean_difference_B_minus_A = mean(Difference_B_minus_A),
+    Median_difference_B_minus_A = median(Difference_B_minus_A),
+    Mean_absolute_difference = mean(abs(Difference_B_minus_A)),
+    RMSE_difference = sqrt(mean(Difference_B_minus_A^2)),
+    .groups = "drop"
+  )
+
+write.csv(
+  pairwise_difference_summary,
+  file.path(figure_output_dir, "pairwise_prediction_difference_summary.csv"),
+  row.names = FALSE
+)
+```
+
+```{r show-pairwise-model-plots, echo=FALSE, results="asis"}
+knitr::include_graphics(c(
+  pairwise_scatter_paths,
+  pairwise_difference_paths
+))
+```
+
+### Model agreement
+
+The heatmap and CSV report Pearson correlations computed across matched
+commune-level predictions, separately for additive adjustment and
+proportional scaling.
+
+```{r model-agreement}
+pairwise_agreement_plot <- pairwise_agreement %>%
+  mutate(
+    Model_A = factor(Model_A, levels = model_order),
+    Model_B = factor(Model_B, levels = model_order)
+  ) %>%
+  ggplot(aes(x = Model_A, y = Model_B, fill = Pearson_r)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", Pearson_r)), size = 3) +
+  facet_wrap(~Measure, ncol = 1) +
+  scale_fill_gradient2(
+    low = "#B2182B",
+    mid = "white",
+    high = "#2166AC",
+    midpoint = 0,
+    limits = c(-1, 1)
+  ) +
+  labs(
+    title = "Pairwise Model Agreement on Commune Predictions",
+    x = NULL,
+    y = NULL,
+    fill = "Pearson r"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 25, hjust = 1),
+    panel.grid = element_blank()
+  )
+
+ggsave(
+  file.path(figure_output_dir, "pairwise_model_agreement_heatmap.png"),
+  pairwise_agreement_plot,
+  width = 10,
+  height = 8,
+  dpi = 160
+)
+```
+
+```{r show-model-agreement, echo=FALSE}
+knitr::include_graphics(
+  file.path(figure_output_dir, "pairwise_model_agreement_heatmap.png")
+)
+```
+
+## Provincial comparisons
+
+The boxplots compare the commune-level predictions for Hanoi, Lam Dong,
+Quang Ninh, and Ho Chi Minh City. Province matching is case-insensitive to
+accommodate capitalization differences in the source files. Separate rows
+compare additive adjustment and proportional scaling predictions.
+
+```{r provincial-comparisons}
+selected_provinces <- c("Ha Noi", "Lam Dong", "Quang Ninh", "Ho Chi Minh City")
+selected_province_keys <- tolower(selected_provinces)
+available_province_keys <- tolower(unique(prediction_data$Province))
+missing_provinces <- selected_provinces[
+  !selected_province_keys %in% available_province_keys
+]
+
+if (length(missing_provinces) > 0L) {
+  stop(
+    "Selected provinces were not found in the prediction files: ",
+    paste(missing_provinces, collapse = ", ")
+  )
+}
+
+provincial_prediction_data <- prediction_data %>%
+  filter(tolower(Province) %in% selected_province_keys) %>%
+  mutate(
+    Province_label = factor(
+      match(tolower(Province), selected_province_keys),
+      levels = seq_along(selected_provinces),
+      labels = selected_provinces
+    )
+  )
+
+provincial_boxplot <- ggplot(
+  provincial_prediction_data,
+  aes(x = Model, y = Predicted_GRDP_per_capita, fill = Model)
+) +
+  geom_boxplot(outlier.alpha = 0.25, linewidth = 0.35) +
+  facet_grid(Measure ~ Province_label) +
+  labs(
+    title = "Predicted Commune-Level GRDP per Capita in Selected Provinces",
+    x = NULL,
+    y = "Predicted GRDP per capita (million VND/person)"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 25, hjust = 1),
+    legend.position = "none"
+  )
+
+ggsave(
+  file.path(figure_output_dir, "selected_province_prediction_boxplots.png"),
+  provincial_boxplot,
+  width = 11,
+  height = 8,
+  dpi = 160
+)
+```
+
+```{r show-provincial-boxplot, echo=FALSE}
+knitr::include_graphics(
+  file.path(figure_output_dir, "selected_province_prediction_boxplots.png")
+)
+```
+
+## Summary statistics and prediction ranges
+
+The summary tables report both prediction adjustments. The overall range table
+also includes quartiles, standard deviation, and range to compare model
+dispersion. The provincial table reports minimum, maximum, mean, and median
+predictions for each province-model-adjustment combination.
+
+```{r summary-statistics}
+model_summary_statistics <- prediction_data %>%
+  group_by(Measure, Model) %>%
+  summarise(
+    Communes = n(),
+    Minimum = min(Predicted_GRDP_per_capita),
+    Maximum = max(Predicted_GRDP_per_capita),
+    Mean = mean(Predicted_GRDP_per_capita),
+    Median = median(Predicted_GRDP_per_capita),
+    Standard_deviation = sd(Predicted_GRDP_per_capita),
+    Q1 = unname(quantile(Predicted_GRDP_per_capita, 0.25)),
+    Q3 = unname(quantile(Predicted_GRDP_per_capita, 0.75)),
+    Interquartile_range = IQR(Predicted_GRDP_per_capita),
+    Range = Maximum - Minimum,
+    .groups = "drop"
+  ) %>%
+  arrange(Measure, Model)
+
+provincial_summary_statistics <- prediction_data %>%
+  group_by(Province, Measure, Model) %>%
+  summarise(
+    Communes = n(),
+    Minimum = min(Predicted_GRDP_per_capita),
+    Maximum = max(Predicted_GRDP_per_capita),
+    Mean = mean(Predicted_GRDP_per_capita),
+    Median = median(Predicted_GRDP_per_capita),
+    .groups = "drop"
+  ) %>%
+  arrange(Province, Measure, Model)
+
+prediction_range_comparison <- model_summary_statistics %>%
+  select(
+    Measure,
+    Model,
+    Minimum,
+    Q1,
+    Median,
+    Q3,
+    Maximum,
+    Interquartile_range,
+    Range,
+    Standard_deviation
+  )
+
+prediction_range_plot <- ggplot(
+  prediction_range_comparison,
+  aes(x = Model, color = Model)
+) +
+  geom_linerange(aes(ymin = Minimum, ymax = Maximum), linewidth = 0.6) +
+  geom_errorbar(aes(ymin = Q1, ymax = Q3), width = 0.25, linewidth = 1.1) +
+  geom_point(aes(y = Median), size = 1.8) +
+  facet_wrap(~Measure, ncol = 1, scales = "free_y") +
+  labs(
+    title = "Prediction Ranges and Interquartile Ranges by Model",
+    subtitle = "Thin lines show minimum–maximum; thick lines show Q1–Q3; points show medians",
+    x = NULL,
+    y = "Predicted GRDP per capita (million VND/person)"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 25, hjust = 1),
+    legend.position = "none"
+  )
+
+ggsave(
+  file.path(figure_output_dir, "prediction_range_comparison.png"),
+  prediction_range_plot,
+  width = 11,
+  height = 8,
+  dpi = 160
+)
+
+write.csv(
+  model_summary_statistics,
+  file.path(figure_output_dir, "overall_prediction_summary_statistics.csv"),
+  row.names = FALSE
+)
+write.csv(
+  provincial_summary_statistics,
+  file.path(figure_output_dir, "provincial_prediction_summary_statistics.csv"),
+  row.names = FALSE
+)
+write.csv(
+  prediction_range_comparison,
+  file.path(figure_output_dir, "prediction_range_comparison.csv"),
+  row.names = FALSE
+)
+```
+
+```{r show-range-comparison, echo=FALSE}
+knitr::include_graphics(
+  file.path(figure_output_dir, "prediction_range_comparison.png")
+)
+```
+
+```{r overall-summary-table}
+kable(
+  model_summary_statistics,
+  digits = 2,
+  row.names = FALSE,
+  caption = paste(
+    "Overall commune-level predictions and dispersion by model and adjustment",
+    "(million VND/person)"
+  )
+)
+```
+
+```{r selected-provincial-summary-table}
+selected_provincial_summary <- provincial_summary_statistics %>%
+  filter(tolower(Province) %in% selected_province_keys)
+
+kable(
+  selected_provincial_summary,
+  digits = 2,
+  row.names = FALSE,
+  caption = paste(
+    "Predicted GRDP per capita statistics for selected province-model-adjustment combinations",
+    "(million VND/person)"
+  )
+)
+```
+
+### Pairwise difference summary
+
+The mean difference is signed (Model B minus Model A), while the mean
+absolute difference and difference RMSE summarize disagreement magnitude.
+
+```{r pairwise-summary-table}
+kable(
+  pairwise_difference_summary %>%
+    select(
+      Measure,
+      Model_A,
+      Model_B,
+      Communes,
+      Pearson_r,
+      Mean_difference_B_minus_A,
+      Mean_absolute_difference,
+      RMSE_difference
+    ),
+  digits = 2,
+  row.names = FALSE,
+  caption = "Pairwise commune-level prediction agreement and differences"
+)
+```

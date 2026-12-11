@@ -1,0 +1,6 @@
+"Model","Source_file"
+"Linear model","linear_model_level2_predictions.csv"
+"Ridge model","ridge_model_level2_predictions.csv"
+"Neural network","nn_model_level2_predictions.csv"
+"GWR (centroid)","gw_model_centroid_level2_predictions.csv"
+"GWR (maximum-radiance location)","gw_model_max_rad_level2_predictions.csv"

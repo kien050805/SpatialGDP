@@ -201,7 +201,7 @@ For the choice of lambda, we search evaluates 97 logarithmically spaced penaltie
 \(10^{-3}\) through \(10^3\).
 ```{r}
 # lambda_grid: logarithmically spaced ridge penalty grid from 10^-3 to 10^3.
-lambda_grid <- 10^seq(-3, 3, length.out = 97)
+lambda_grid <- 10^seq(-3, 1, length.out = 97)
 ```
 
 ### Optimization problem

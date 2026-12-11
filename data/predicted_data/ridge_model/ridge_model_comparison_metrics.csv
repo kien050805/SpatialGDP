@@ -1,5 +1,5 @@
 "Dataset","R_squared","RMSE","Model"
-"Training",0.471880467856144,27.1443794973695,"Constrained Ridge Model"
+"Training",0.47188203823071,27.1443391401471,"Constrained Ridge Model"
 "Training",0.473486755706964,27.1030679298639,"OLS"
-"Holdout",0.406492026418936,34.982671989076,"Constrained Ridge Model"
+"Holdout",0.406492034943844,34.9826717378375,"Constrained Ridge Model"
 "Holdout",0.395322384635295,35.3103193078285,"OLS"

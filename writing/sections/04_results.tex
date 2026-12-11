@@ -1,0 +1,62 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Model Performance at the Provincial Level}
+Table~\ref{tab:model_comparison} presents the performance of the six evaluated models. The Neural Network achieves the strongest results on both the training and 2025 holdout data, while GWR with centroid-based locations performs best among the remaining models.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Training and 2025 holdout performance by model}
+    \label{tab:model_comparison}
+    \begin{tabular}{lrrrr}
+        \hline
+        & \multicolumn{2}{c}{Training} 
+        & \multicolumn{2}{c}{2025 holdout} \\
+        \cline{2-3} \cline{4-5}
+        Model & RMSE & $R^2$ & RMSE & $R^2$ \\
+        \hline
+        Ordinary Least Squares (OLS) & 27.1031 & 0.4735 & 35.3103 & 0.3953 \\
+        Constrained Linear Regression & 27.1439 & 0.4719 & 34.9834 & 0.4065 \\
+        Constrained Ridge Regression & 27.1444 & 0.4719 & 34.9827 & 0.4065 \\
+        GWR (maximum-radiance location) & 24.1575 & 0.5817 & 33.7555 & 0.4474 \\
+        GWR (centroid) & 22.7498 & 0.6290 & 32.2643 & 0.4951 \\
+        Neural Network & 2.1042 & 0.9968 & 9.9116 & 0.9524 \\
+        \hline
+    \end{tabular}
+
+    \smallskip
+
+    \parbox{\linewidth}{\footnotesize\textit{Note.} RMSE is in million VND per person.}
+\end{table}
+
+The OLS, constrained linear regression, and constrained ridge regression models exhibit comparable training performance. On the 2025 validation dataset, the two constrained models achieve slightly lower RMSE values and higher $R^2$ scores than the OLS benchmark, which come from the constrained that is enforced on the model. The differences between these model at the reported level of precision.
+
+Both GWR specifications outperform the other models which do not account for spatial location, on both the training and validation datasets. Furthermore, the GWR using centroid specification performs better than the maximum-radiance-based specification across both datasets. Among the non-neural-network models, the results suggest that incorporating spatial information improves predictive performance, particularly when geographic locations are represented by polygon centroids. Although GWR allows coefficients to vary across locations, its predictions remain linear in the explanatory variables at each target location.
+
+The neural network is the only model evaluated with a nonlinear functional form. It achieves the best fit on both datasets. However, its training RMSE is substantially lower than its validation RMSE, which is approximately 4.7 times higher, while its $R^2$ decreases by about 0.044. This difference may reflect both the model's greater flexibility and differences between the training and validation datasets, rather than overfitting alone. Despite this performance gap, the neural network achieves the best results on the 2025 validation dataset, outperforming all other models. Its flexible architecture may allow it to capture nonlinear patterns in the data that the other models cannot represent.
+
+All evaluated models are retained for commune-level spatialization where the differences between provincial training data and commune-level prediction data may affect the resulting estimates. The provincial-level comparison therefore provides an initial assessment of predictive performance, while the subsequent spatialization results offer a further basis for evaluating the models.
+
+\subsection{Commune-Level GRDP Spatialization}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\linewidth]{linear_model/ha_noi_level2_linear_model_scaled_predictions_grdp_per_capita.png}
+    \caption{Predicted GRDP per capita at the commune level in Ha Noi}
+    \label{fig:ha_noi_level2_predicted_grdp_per_capita}
+\end{figure}
+
+Figure \ref{fig:ha_noi_level2_predicted_grdp_per_capita} shows the estimated GRDP per capita at level 2 in Ha Noi. The spatialization results reveal a plausible geographic pattern, with higher predicted GRDP per capita concentrated in the city center. This pattern is consistent with the concentration of economic activities in urban areas.
+
+However, this is the only good predictions. When looking at the general 
+
+\subsection{Ridge Regression Model}
+
+To select the regularization parameter $\lambda$, I evaluate model performance across a grid of values, using the temporal holdout approach. As shown in Figure \ref{fig:ridge_lambda_grid_metrics}, the best predictive performance occurs when $\lambda = 15.85$. This suggests that penalizing the regression coefficients does improve predictive accuracy in this application, but minimally.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{ridge_model/ridge_lambda_grid_metrics.png}
+    \caption{RMSE and $R^2$ across candidate values of the ridge regularization parameter $\lambda$.}
+    \label{fig:ridge_lambda_grid_metrics}
+\end{figure}

@@ -1,0 +1,7 @@
+
+\section{Discussion}
+\label{sec:discussion}
+
+A general observation is that more complex models tend to overfit the Level 1 data and may not generalize well when applied to Level 2 predictions. Therefore, even when these models achieve relatively high $R^2$ and low RMSE on Level 1, their performance does not necessarily translate into reliable Level 2 estimates. This suggests that evaluating models solely based on their Level 1 predictive performance is insufficient for determining their suitability for spatial disaggregation.
+
+Another important consideration is the difference in the number and characteristics of observations across geographic levels. The models are trained and evaluated using provincial observations, but their final application is at the commune level. Relationships learned from provincial data may not remain consistent at a finer geographic scale. This limitation is particularly important for more complex models, which may capture patterns specific to the provincial training data rather than relationships that generalize across smaller regions.
