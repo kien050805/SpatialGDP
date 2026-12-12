@@ -285,6 +285,7 @@ def create_figure(
     axis.set_aspect("equal", adjustable="box")
     axis.set_xlim(float(boundaries.total_bounds[0]), float(boundaries.total_bounds[2]))
     axis.set_ylim(float(boundaries.total_bounds[1]), float(boundaries.total_bounds[3]))
+    axis.set_facecolor("white")
     colorbar = figure.colorbar(image, ax=axis, fraction=0.045, pad=0.03)
     colorbar.ax.set_facecolor("white")
     colorbar.set_label("Radiance (99.5th percentile stretch)", color="#333333")
