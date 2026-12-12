@@ -24,7 +24,7 @@ This study uses the Annual VNL V2 dataset covering 2020--2025, which is processe
 The NTL data are processed using the \texttt{rasterio} Python library~\parencite{sea:Rasterio}. The raster data are clipped to Vietnam's administrative boundaries, and radiance values are extracted from the pixels within the national boundary. The extracted pixel-level data are subsequently spatially aggregated by calculating the mean radiance within each corresponding administrative unit at both the provincial and commune levels. The resulting distributions are summarized in Tables~\ref{tab:reg_stats} and~\ref{tab:pred_stats}. The commune-level radiance values exhibit substantial deviations from the provincial-level distribution. To mitigate the effects of the highly skewed distribution of radiance values, the mean radiance variable is transformed, when needed, using the natural logarithm of one plus mean radiance:
 
 $$
-\log(1 + \texttt{mean\_radiance}).
+    \log(1 + \texttt{mean\_radiance}).
 $$
 \subsection{Economic Activity and Potential Outliers}
 

@@ -20,11 +20,11 @@ The three explanatory variables are standardized before model estimation. For ea
 The OLS benchmark uses a separate year indicator for each year in the fitting period, without an additional global intercept. Accordingly, each year coefficient represents a year specific baseline effect, while the coefficients for the three explanatory variables are shared across years. Let \(D_{it}\) equal one if observation \(i\) belongs to year \(t\), and zero otherwise. The OLS standardized fitted value is given by
 
 \[
-\hat{z}_i =
-\sum_{t\in\mathcal{T}}\alpha_tD_{it}
-+\mathbf{x}_i^\top\boldsymbol{\beta},
-\qquad
-\hat{y}_i = \mu_y+\sigma_y\hat{z}_i,
+    \hat{z}_i =
+    \sum_{t\in\mathcal{T}}\alpha_tD_{it}
+    +\mathbf{x}_i^\top\boldsymbol{\beta},
+    \qquad
+    \hat{y}_i = \mu_y+\sigma_y\hat{z}_i,
 \]
 where \(\mathcal{T}\) denotes the set of years represented in the design matrix, \(\alpha_t\) is the year specific intercept coefficient for year \(t\), and \(\boldsymbol{\beta}\) is the vector of shared regression coefficients for the three standardized explanatory variables. The vector \(\mathbf{x}_i\) contains the standardized predictor values for observation \(i\), while \(\mu_y\) and \(\sigma_y\) are the response mean and standard deviation calculated from the training data.
 
@@ -33,31 +33,31 @@ where \(\mathcal{T}\) denotes the set of years represented in the design matrix,
 To evaluate the predictive performance of the models, this study adopts a temporal holdout approach. Provincial observations from 2020 to 2024 are used as the training dataset, while observations from 2025 are reserved as the holdout dataset. Each model is estimated using the training data and subsequently applied to the 2025 observations to generate provincial GRDP per capita predictions. Because a 2025 year specific intercept cannot be estimated directly from the training data, the year indicator values for a target year \(t^*\) are replaced by linear projection weights:
 
 \[
-w_t(t^*) = \frac{1}{T}
-+ \frac{(t^*-\bar{t})(t-\bar{t})}
-{\displaystyle\sum_{j=1}^{T}(t_j-\bar{t})^2},
+    w_t(t^*) = \frac{1}{T}
+    + \frac{(t^*-\bar{t})(t-\bar{t})}
+    {\displaystyle\sum_{j=1}^{T}(t_j-\bar{t})^2},
 \]
 where \(t_1,\ldots,t_T\) denote the training years, \(T\) is the number of training years, and \(\bar{t}\) is their mean. For the 2025 holdout predictions, \(t^*=2025\). In the global linear models, the projected year coefficient is calculated as
 
 \[
-\hat{\alpha}(t^*) =
-\sum_{t=1}^{T}w_t(t^*)\hat{\alpha}_t,
+    \hat{\alpha}(t^*) =
+    \sum_{t=1}^{T}w_t(t^*)\hat{\alpha}_t,
 \]
 where \(\hat{\alpha}_t\) denotes the estimated year coefficient for training year \(t\). GWR applies the same weights to the local year coefficients at each target location, while the neural network receives these weights in place of its binary year indicator inputs. This procedure provides a linear projection of the year effects.
 
 Model performance is evaluated by comparing predicted GRDP per capita with the corresponding reported values. Performance is summarized on both the training and holdout datasets using two metrics: the coefficient of determination (\(R^2\)) and the root mean squared error (RMSE). The coefficient of determination measures how well the predictions explain the variation in observed GRDP per capita, while RMSE measures the typical magnitude of prediction errors in the same units as the response variable. Both metrics are calculated on the original GRDP per capita scale and are defined as follows:
 
 \[
-R^2 = 1 -
-\frac{\displaystyle\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}
-{\displaystyle\sum_{i=1}^{n}(y_i-\bar{y})^2},
+    R^2 = 1 -
+    \frac{\displaystyle\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}
+    {\displaystyle\sum_{i=1}^{n}(y_i-\bar{y})^2},
 \]
 
 \[
-\mathrm{RMSE} =
-\sqrt{
-\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2
-},
+    \mathrm{RMSE} =
+    \sqrt{
+        \frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2
+    },
 \]
 Here, $y_i$ and $\hat{y}_i$ are observed and predicted GRDP per capita, $\bar{y}$ is the mean observed value within the evaluated split, and $n$ is the number of observations in that split. Higher $R^2$ and lower RMSE indicate better fit. The 2025 holdout RMSE is used to select each model's tuning parameters; $R^2$ is reported as a complementary metric, not as the selection criterion. The holdout therefore serves both for tuning and for reporting temporal predictive performance, rather than as an untouched test set. As it represents one year only, it does not establish performance in other future years.
 
@@ -66,17 +66,17 @@ Here, $y_i$ and $\hat{y}_i$ are observed and predicted GRDP per capita, $\bar{y}
 The constrained linear model minimizes the squared errors in the standardized response, subject to annual national GDP constraints on predictions expressed in their original units:
 
 \[
-\begin{aligned}
-\min_{\boldsymbol{\alpha},\boldsymbol{\beta}}\quad
-& \sum_{i\in\mathcal{I}_{\mathrm{train}}}(z_i-\hat{z}_i)^2\\
-\text{subject to}\quad
-& \sum_{i:\,\mathrm{year}_i=t}P_i\hat{y}_i=A_t,
-\quad t\in\{2020,\ldots,2024\},\\
-& \hat{z}_i=\sum_{t=2020}^{2024}\alpha_tD_{it}
-+\mathbf{x}_i^\top\boldsymbol{\beta},
-\qquad
-\hat{y}_i=\mu_y+\sigma_y\hat{z}_i,
-\end{aligned}
+    \begin{aligned}
+        \min_{\boldsymbol{\alpha},\boldsymbol{\beta}}\quad
+         & \sum_{i\in\mathcal{I}_{\mathrm{train}}}(z_i-\hat{z}_i)^2 \\
+        \text{subject to}\quad
+         & \sum_{i:\,\mathrm{year}_i=t}P_i\hat{y}_i=A_t,
+        \quad t\in\{2020,\ldots,2024\},                             \\
+         & \hat{z}_i=\sum_{t=2020}^{2024}\alpha_tD_{it}
+        +\mathbf{x}_i^\top\boldsymbol{\beta},
+        \qquad
+        \hat{y}_i=\mu_y+\sigma_y\hat{z}_i,
+    \end{aligned}
 \]
 where $\mathcal{I}_{\mathrm{train}}$ is the set of training observations, $z_i$ is the standardized response, $P_i$ is provincial population in persons, and $A_t$ is the reported national GDP for year $t$. The annual constraints are imposed during fitting and not imposed on the 2025 holdout predictions. The optimization is solved with the CLARABEL solver through \texttt{CVXR}.
 
@@ -88,18 +88,18 @@ The 2025 provincial GRDP per capita predictions are generated by applying the es
 
 The constrained ridge regression uses the same design matrix and annual constraints, while adding an $L_2$ penalty to the predictor slopes
 \[
-\begin{aligned}
-\min_{\boldsymbol{\alpha},\boldsymbol{\beta}}\quad
-& \sum_{i\in\mathcal{I}_{\mathrm{train}}}(z_i-\hat{z}_i)^2
-+\lambda\|\boldsymbol{\beta}\|_2^2\\
-\text{subject to}\quad
-& \sum_{i:\,\mathrm{year}_i=t}P_i\hat{y}_i=A_t,
-\quad t\in\{2020,\ldots,2024\},\\
-& \hat{z}_i=\sum_{t=2020}^{2024}\alpha_tD_{it}
-+\mathbf{x}_i^\top\boldsymbol{\beta},
-\qquad
-\hat{y}_i=\mu_y+\sigma_y\hat{z}_i .
-\end{aligned}
+    \begin{aligned}
+        \min_{\boldsymbol{\alpha},\boldsymbol{\beta}}\quad
+         & \sum_{i\in\mathcal{I}_{\mathrm{train}}}(z_i-\hat{z}_i)^2
+        +\lambda\|\boldsymbol{\beta}\|_2^2                          \\
+        \text{subject to}\quad
+         & \sum_{i:\,\mathrm{year}_i=t}P_i\hat{y}_i=A_t,
+        \quad t\in\{2020,\ldots,2024\},                             \\
+         & \hat{z}_i=\sum_{t=2020}^{2024}\alpha_tD_{it}
+        +\mathbf{x}_i^\top\boldsymbol{\beta},
+        \qquad
+        \hat{y}_i=\mu_y+\sigma_y\hat{z}_i .
+    \end{aligned}
 \]
 Only $\boldsymbol{\beta}$ is penalized; the year coefficients are unpenalized.
 
@@ -114,38 +114,38 @@ Geographically weighted regression (GWR) allows regression coefficients to vary 
 For a training observation $i$ at location $s_i=(u_i,v_i)$, the standardized response is modeled as
 
 \[
-z_i =
-\sum_{t\in\mathcal{T}}\alpha_t(s_i)D_{it}
-+\sum_{k=1}^{3}\beta_k(s_i)x_{ik}
-+\varepsilon_i,
+    z_i =
+    \sum_{t\in\mathcal{T}}\alpha_t(s_i)D_{it}
+    +\sum_{k=1}^{3}\beta_k(s_i)x_{ik}
+    +\varepsilon_i,
 \]
 where $\alpha_t(s_i)$ and $\beta_k(s_i)$ denote the location-specific coefficients for the year indicators and explanatory variables, respectively. The vector of local coefficients is estimated separately at each target location $s$ by minimizing the locally weighted sum of squared errors:
 
 \[
-\hat{\boldsymbol{\theta}}(s)
-=
-\arg\min_{\boldsymbol{\theta}(s)}
-\sum_{i\in\mathcal{I}_{\mathrm{train}}}
-w_i(s)
-\left[
-z_i
--
-\sum_{t\in\mathcal{T}}\alpha_t(s)D_{it}
--
-\sum_{k=1}^{3}\beta_k(s)x_{ik}
-\right]^2,
+    \hat{\boldsymbol{\theta}}(s)
+    =
+    \arg\min_{\boldsymbol{\theta}(s)}
+    \sum_{i\in\mathcal{I}_{\mathrm{train}}}
+    w_i(s)
+    \left[
+        z_i
+        -
+        \sum_{t\in\mathcal{T}}\alpha_t(s)D_{it}
+        -
+        \sum_{k=1}^{3}\beta_k(s)x_{ik}
+        \right]^2,
 \]
 where $\boldsymbol{\theta}(s)$ collects the local year indicator coefficients and predictor slopes. The model does not include a separate global intercept. It uses $\ln(1+\texttt{mean\_radiance})$ as the NTL predictor before standardization and does not impose the national GDP equality constraints used in the constrained linear and ridge regression models.
 
 For a target location $s$, the spatial weight assigned to training observation $i$ is determined by the great-circle distance and an adaptive bisquare kernel:
 
 \[
-w_i(s) =
-\begin{cases}
-\left[1-\left(\dfrac{d_i(s)}{b(s)}\right)^2\right]^2,
-& d_i(s)<b(s),\\
-0, & d_i(s)\geq b(s),
-\end{cases}
+    w_i(s) =
+    \begin{cases}
+        \left[1-\left(\dfrac{d_i(s)}{b(s)}\right)^2\right]^2,
+           & d_i(s)<b(s),     \\
+        0, & d_i(s)\geq b(s),
+    \end{cases}
 \]
 where $d_i(s)$ is the great-circle distance between training location $i$ and target location $s$, and $b(s)$ is the distance to the $h$-th nearest training location. The kernel assigns greater weights to geographically closer observations and zero weight to observations outside the bandwidth. The bandwidth determines the spatial neighborhood used to estimate the local coefficients. The candidate value of $h$ is selected through a grid search, with the value yielding the lowest 2025 holdout RMSE chosen for the final model.
 
@@ -153,25 +153,25 @@ Since each observation represents an administrative region rather than a single 
 
 The geographic centroids are calculated from the polygon geometries using the \texttt{GeoPandas} library in Python~\parencite{fle-van-jor:GeoPandas}. The geometries are first projected to a suitable coordinate reference system for centroid calculation. The resulting coordinates are then transformed to WGS 84 (EPSG:4326) to obtain longitude and latitude. The maximum radiance locations are determined from the coordinates of the highest radiance pixel within each administrative unit.
 
-These two location definitions produce separate GWR specifications. For each specification, the corresponding coordinates are used to calculate geographic distances and construct spatial weights for the provincial training observations. The same location definition is applied to both the provincial holdout observations and the level 2 prediction observations to maintain consistency between model estimation and prediction. 
+These two location definitions produce separate GWR specifications. For each specification, the corresponding coordinates are used to calculate geographic distances and construct spatial weights for the provincial training observations. The same location definition is applied to both the provincial holdout observations and the level 2 prediction observations to maintain consistency between model estimation and prediction.
 
 For a target location $s_q^{(m)}=(u_q^{(m)},v_q^{(m)})$ in 2025, the predicted standardized response is
 
 \[
-\hat{z}_{q,2025}^{(m)}
-=
-\hat{\alpha}_{2025}^{(m)}\left(s_q^{(m)}\right)
-+
-\sum_{k=1}^{3}
-\hat{\beta}_{k}^{(m)}\left(s_q^{(m)}\right)
-x_{q,k,2025},
+    \hat{z}_{q,2025}^{(m)}
+    =
+    \hat{\alpha}_{2025}^{(m)}\left(s_q^{(m)}\right)
+    +
+    \sum_{k=1}^{3}
+    \hat{\beta}_{k}^{(m)}\left(s_q^{(m)}\right)
+    x_{q,k,2025},
 \]
 and the prediction is transformed back to the original GRDP per capita scale:
 
 \[
-\hat{y}_{q,2025}^{(m)}
-=
-\mu_y+\sigma_y\hat{z}_{q,2025}^{(m)},
+    \hat{y}_{q,2025}^{(m)}
+    =
+    \mu_y+\sigma_y\hat{z}_{q,2025}^{(m)},
 \]
 where $m$ denotes the location definition, either the polygon centroid or the maximum radiance location. The coordinates $s_q^{(m)}$ identify the target location, and $x_{q,k,2025}$ is its $k$-th standardized explanatory variable in 2025. The local coefficients are evaluated at the target location. The 2025 year specific intercept, $\hat{\alpha}_{2025}^{(m)}(s_q^{(m)})$, is obtained by applying the temporal extrapolation procedure described in the previous subsection to the locally estimated year indicator coefficients.
 
@@ -180,10 +180,10 @@ where $m$ denotes the location definition, either the polygon centroid or the ma
 In addition to the regression-based approaches, this study employs a feedforward neural network implemented using the \texttt{nnet} package in R~\parencite{bri-wil:nnet}. The network consists of a single hidden layer with a logistic sigmoid activation function and a linear output unit. Its inputs comprise the three standardized explanatory variables and the year indicators. For the standardized response $z_i$, the network prediction is defined as
 
 \[
-\hat{z}_i
-=b_o+\sum_{h=1}^{H}v_h\,\sigma\left(b_h+\mathbf{u}_h^\top\mathbf{q}_i\right),
-\qquad
-\sigma(a)=\frac{1}{1+e^{-a}},
+    \hat{z}_i
+    =b_o+\sum_{h=1}^{H}v_h\,\sigma\left(b_h+\mathbf{u}_h^\top\mathbf{q}_i\right),
+    \qquad
+    \sigma(a)=\frac{1}{1+e^{-a}},
 \]
 
 where $\mathbf{q}_i=(\mathbf{x}_i^\top,\mathbf{D}_i^\top)^\top$ combines the standardized explanatory variables and year indicators, $H$ is the number of hidden units, and $b_o$, $b_h$, $v_h$, and $\mathbf{u}_h$ denote the network weights and biases. The network is trained by minimizing the sum of squared prediction errors with an additional weight decay penalty. This penalty discourages excessively large weights and helps reduce the risk of overfitting. Model optimization is performed using the BFGS algorithm, with a maximum of 3,000 iterations.
@@ -203,10 +203,10 @@ Furthermore, independently generated level 2 predictions may not aggregate to th
 Let $\hat{y}_{ij}$ denote the raw predicted GRDP per capita for commune $i$ in province $j$, $P_{ij}$ its population, and $g_j$ the reported 2025 provincial GRDP per capita. The raw population-weighted mean of the level 2 predictions within province $j$ is defined as
 
 \[
-\bar{y}_j^{\,\mathrm{raw}}
-=
-\frac{\sum_{i=1}^{n_j}P_{ij}\hat{y}_{ij}}
-{\sum_{i=1}^{n_j}P_{ij}},
+    \bar{y}_j^{\,\mathrm{raw}}
+    =
+    \frac{\sum_{i=1}^{n_j}P_{ij}\hat{y}_{ij}}
+    {\sum_{i=1}^{n_j}P_{ij}},
 \]
 where $n_j$ is the number of communes in province $j$. Each adjustment procedure ensures that the population weighted mean of the resulting level 2 predictions equals $g_j$, provided its required denominator is nonzero.
 
@@ -215,31 +215,31 @@ where $n_j$ is the number of communes in province $j$. Each adjustment procedure
 The additive approach adds the same province-specific amount to each level 2 prediction:
 
 \[
-\tilde{y}_{ij} = \hat{y}_{ij} + \delta_j,
+    \tilde{y}_{ij} = \hat{y}_{ij} + \delta_j,
 \]
 where $\delta_j$ is the province-specific adjustment calculated as
 
 \[
-\delta_j
-=
-\frac{
-g_j\sum_{i=1}^{n_j}P_{ij}
--
-\sum_{i=1}^{n_j}P_{ij}\hat{y}_{ij}
-}{
-\sum_{i=1}^{n_j}P_{ij}
-}
-=
-g_j-\bar{y}_j^{\,\mathrm{raw}},
+    \delta_j
+    =
+    \frac{
+        g_j\sum_{i=1}^{n_j}P_{ij}
+        -
+        \sum_{i=1}^{n_j}P_{ij}\hat{y}_{ij}
+    }{
+        \sum_{i=1}^{n_j}P_{ij}
+    }
+    =
+    g_j-\bar{y}_j^{\,\mathrm{raw}},
 \]
 where $g_j$ is the reported provincial GRDP per capita, $P_{ij}$ is the population of commune $i$ in province $j$, and $n_j$ is the number of communes in province $j$. This adjustment ensures that the population-weighted mean of the adjusted level 2 predictions equals the reported provincial GRDP per capita.
 
 Because the same constant is added to every prediction within a province, additive adjustment preserves the absolute differences between level 2 predictions and leaves their variance unchanged:
 
 \[
-\operatorname{Var}(\tilde{y}_{ij})
-=
-\operatorname{Var}(\hat{y}_{ij}).
+    \operatorname{Var}(\tilde{y}_{ij})
+    =
+    \operatorname{Var}(\hat{y}_{ij}).
 \]
 However, additive adjustment does not guarantee nonnegative predictions. If $\delta_j$ is sufficiently negative, communes with relatively low initial predictions may receive negative adjusted values. This is particularly problematic since negative GRDP per capita values are not economically meaningful. Thus, although additive adjustment preserves the original variation among level 2 predictions, it may still produce implausible estimates.
 
@@ -248,21 +248,21 @@ However, additive adjustment does not guarantee nonnegative predictions. If $\de
 Alternatively, the proportional scaling approach adjusts level 2 predictions by multiplying them by a common province-specific scaling factor. The scaling factor is calculated as:
 
 \[
-s_j = \frac{g_j}{\bar{y}_j^{\,\mathrm{raw}}}.
+    s_j = \frac{g_j}{\bar{y}_j^{\,\mathrm{raw}}}.
 \]
 The scaled adjustment level 2 prediction is then:
 
 \[
-\tilde{y}_{ij}=s_j\hat{y}_{ij}.
+    \tilde{y}_{ij}=s_j\hat{y}_{ij}.
 \]
 
 
 This approach preserves the relative proportions of the original level 2 predictions while ensuring that their population-weighted average matches the reported provincial GRDP per capita. Unlike additive adjustment, proportional scaling changes the variance of the predictions according to the square of the scaling factor:
 
 \[
-\operatorname{Var}(\tilde{y}_{ij})
-=
-s_j^2\operatorname{Var}(\hat{y}_{ij}),
+    \operatorname{Var}(\tilde{y}_{ij})
+    =
+    s_j^2\operatorname{Var}(\hat{y}_{ij}),
 \]
 where the variance is calculated across communes within province $j$. Consequently, scaling factors greater than one increase the dispersion of the predictions, whereas factors between zero and one reduce it.
 

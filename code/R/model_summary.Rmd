@@ -1,13 +1,13 @@
 ---
 title: "Commune-Level GRDP Prediction Comparisons"
 output:
+  pdf_document:
+    toc: true
+    toc_depth: '2'
   html_document:
     toc: true
     toc_depth: 2
     toc_float: true
-  pdf_document:
-    toc: true
-    toc_depth: '2'
 ---
 
 ```{r setup, include=FALSE}
@@ -18,9 +18,13 @@ knitr::opts_chunk$set(
   fig.align = "center",
   dpi = 160
 )
-figure_output_dir <- here::here("figures/model_summary")
 prediction_output_dir <- here::here("data/predicted_data")
+
+figure_output_dir <- here::here("figures/model_summary")
 dir.create(figure_output_dir, showWarnings = FALSE, recursive = TRUE)
+
+data_output_dir <- here::here("data/model_summary")
+dir.create(data_output_dir, showWarnings = FALSE, recursive = TRUE)
 ```
 
 ```{r libraries, include=FALSE}
@@ -51,6 +55,7 @@ if (length(prediction_files) == 0L) {
 }
 
 known_model_labels <- c(
+  ols_model = "OLS model",
   linear_model = "Linear model",
   ridge_model = "Ridge model",
   nn_model = "Neural network",
@@ -202,7 +207,7 @@ prediction_sources <- data.frame(
 
 write.csv(
   prediction_sources,
-  file.path(figure_output_dir, "model_prediction_sources.csv"),
+  file.path(data_output_dir, "model_prediction_sources.csv"),
   row.names = FALSE
 )
 
@@ -304,7 +309,7 @@ pairwise_agreement <- bind_rows(lapply(
 
 write.csv(
   pairwise_agreement,
-  file.path(figure_output_dir, "pairwise_model_correlations.csv"),
+  file.path(data_output_dir, "pairwise_model_correlations.csv"),
   row.names = FALSE
 )
 ```
@@ -455,7 +460,7 @@ pairwise_difference_summary <- pairwise_comparison_data %>%
 
 write.csv(
   pairwise_difference_summary,
-  file.path(figure_output_dir, "pairwise_prediction_difference_summary.csv"),
+  file.path(data_output_dir, "pairwise_prediction_difference_summary.csv"),
   row.names = FALSE
 )
 ```
@@ -662,17 +667,17 @@ ggsave(
 
 write.csv(
   model_summary_statistics,
-  file.path(figure_output_dir, "overall_prediction_summary_statistics.csv"),
+  file.path(data_output_dir, "overall_prediction_summary_statistics.csv"),
   row.names = FALSE
 )
 write.csv(
   provincial_summary_statistics,
-  file.path(figure_output_dir, "provincial_prediction_summary_statistics.csv"),
+  file.path(data_output_dir, "provincial_prediction_summary_statistics.csv"),
   row.names = FALSE
 )
 write.csv(
   prediction_range_comparison,
-  file.path(figure_output_dir, "prediction_range_comparison.csv"),
+  file.path(data_output_dir, "prediction_range_comparison.csv"),
   row.names = FALSE
 )
 ```

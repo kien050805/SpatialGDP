@@ -65,6 +65,7 @@ fit_ols_comparison <- function(model_data) {
   )
 
   return(list(
+    fit = fit,
     coefficients = fit$coefficients,
     training = training,
     holdout = holdout,

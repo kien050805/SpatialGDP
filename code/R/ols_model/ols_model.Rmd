@@ -1,0 +1,604 @@
+---
+title: "OLS Model"
+output:
+  html_document:
+    highlight: pygments
+    theme: cerulean
+    toc: true
+    toc_depth: 4
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+  pdf_document:
+    toc: true
+    toc_depth: '4'
+editor_options:
+  markdown:
+    wrap: sentence
+---
+
+```{r, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  fig.width = 11.25,
+  fig.height = 6.875,
+  out.width = "100%",
+  fig.align = "center",
+  dpi = 160
+)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Load Libraries
+library(dplyr)
+library(here)
+```
+
+```{r setup, include=FALSE}
+# Directory setup
+project_dir <- here()
+source_dir <- file.path(project_dir, "code/R/utils")
+
+# Data output path
+data_dir <- file.path(project_dir, "data")
+data_output_dir <- file.path(data_dir, "predicted_data/ols_model")
+dir.create(data_output_dir, showWarnings = FALSE, recursive = TRUE)
+
+# Figure output path
+figure_output_dir <- file.path(project_dir, "figures/ols_model")
+dir.create(figure_output_dir, showWarnings = FALSE, recursive = TRUE)
+
+# Model output path
+model_output_dir <- file.path(project_dir, "code/R/ols_model")
+dir.create(model_output_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Load source code
+source(file.path(source_dir, "model_setup.R"))
+source(file.path(source_dir, "fit_ols_comparison.R"))
+source(file.path(source_dir, "model_diagnostics.R"))
+```
+
+### Load dataset
+
+For this model, we will use the following training and testing datasets:
+
+* `prediction_dataset_centroid.csv`: For prediction purposes
+
+* `regression_dataset_centroid.csv`: For training and regression purposes
+
+* `vnm_GRDPpc.csv`: For province-level 2025 calibration
+
+* `vnm_population.csv`: For population-weighted calibration
+
+All data sets have been cleaned and contain no missing values.
+
+```{r}
+# Regression Dataset
+regression_data <- read.csv(file.path(data_dir, "training_data/regression_dataset_centroid.csv"))
+
+# Prediction Dataset
+prediction_data <- read.csv(file.path(data_dir, "training_data/prediction_dataset_centroid.csv"))
+
+# Provincial GRDP per-capita targets used to calibrate 2025 level-2 predictions
+provincial_grdp_data <- read.csv(
+  file.path(
+    data_dir,
+    "_vnm_indicators/vnm_GRDPpc.csv"
+  ),
+  check.names = FALSE
+)
+
+# Provincial population totals (thousands) used as the aggregation constraint
+provincial_population_data <- read.csv(
+  file.path(
+    data_dir,
+    "_vnm_indicators/vnm_population.csv"
+  ),
+  check.names = FALSE
+)
+```
+
+#### Variable treatments
+
+The population variables in `regression_data` and `provincial_population_data` are converted from thousands of people to the number of persons.
+
+The mean radiance variable was transformed using the natural logarithm of one plus its value:
+
+\[
+\text{mean\_radiance}_{i}^{*}
+=
+\ln\left(1+\text{mean\_radiance}_{i}\right).
+\]
+
+```{r}
+# Provincial population data are in thousands; convert to persons.
+regression_data$population <- regression_data$population * 1000
+provincial_population_data[, as.character(2020:2025)] <-
+  provincial_population_data[, as.character(2020:2025)] * 1000
+
+# Change the mean_radiance into ln(1 + mean_radiance)
+regression_data$mean_radiance <- log1p(
+  regression_data$mean_radiance
+)
+prediction_data$mean_radiance <- log1p(
+  prediction_data$mean_radiance
+)
+```
+
+### Splitting the Training and Testing Sets
+
+This setup performs the following tasks:
+
+- Splits the data into a training set (2020–2024) and a holdout test set (2025).
+- Selects `mean_radiance`, `population`, and `pixel_count` as the predictor variables.
+- Standardizes the features in both the training and testing sets using the means and standard deviations calculated from the training data.
+- Calculates the temporal extrapolation weights based on the training years
+
+The temporal extrapolation weights is calculated as
+\[
+w_t = \frac{1}{T}
++ \frac{(2025-\bar{t})(t-\bar{t})}
+{\sum_{j=1}^{T}(t_j-\bar{t})^2}.
+\]
+
+where
+
+* \(T = 5\): number of training years
+* \(t\): individual training years
+* \(\bar{t}\): mean training years
+
+```{r}
+model_data <- prepare_model_setup(regression_data)
+
+X_train <- model_data$X_train
+y_train <- model_data$y_train
+X_test <- model_data$X_test
+y_test <- model_data$y_test
+
+training_data <- model_data$training_data
+holdout_data <- model_data$holdout_data
+training_years <- model_data$training_years
+holdout_year <- model_data$holdout_year
+
+feature_columns <- model_data$feature_columns
+feature_means <- model_data$feature_means
+feature_sds <- model_data$feature_sds
+response_mean <- model_data$response_mean
+response_sd <- model_data$response_sd
+```
+
+### OLS model
+
+Ordinary Least Squares (OLS) estimates a single set of predictor coefficients together with year-specific intercepts. The same shared fitting utility is used to calculate training and holdout predictions and metrics.
+
+```{r}
+ols_model <- fit_ols_comparison(model_data)
+
+ols_fitted_model <- ols_model$fit
+training_predictions <- ols_model$training$predicted
+holdout_predictions <- ols_model$holdout$predicted
+```
+
+### Preliminaries
+
+Supposed:
+
+* \(y \in \mathbb{R}^n\): observed outcome vector. That is, `grdp_per_capita`.
+* \(x_i \in \mathbb{R}^3\): standardized explanatory variables for observation \(i\): `mean_radiance`, `population`, and `pixel_count`.
+* \(\alpha_t \in \mathbb{R}\): year-specific intercept for year \(t\).
+* \(\beta \in \mathbb{R}^3\): shared coefficients for the explanatory variables.
+
+### OLS estimation
+
+The OLS model is
+\[
+\hat{y}_{it}=\alpha_t+x_i^\top\beta,
+\]
+with coefficients estimated by minimizing the sum of squared residuals over the training observations:
+\[
+\min_{\alpha,\beta}\quad \|y-\hat{y}\|_2^2.
+\]
+The fitting utility uses the shared standardized response and design matrix for the 2020–2024 training data.
+
+```{r}
+# Report estimated coefficients and training/holdout performance.
+fitted_model <- lm(y_train ~ 0 + X_train)
+summary(fitted_model)
+
+fit <- lm(data = training_data, y_train ~ log(mean_radiance))
+
+summary(fit)
+```
+
+### Statistical Summary and Residual Diagnostics
+
+For each split, the response mean and total sum of squares are computed over that split's observed GRDP-per-capita values. The reported table contains OLS training-fit diagnostics and the 2025 holdout scores.
+\[
+\bar y = \frac{1}{n}\sum_{i=1}^{n} y_i,
+\qquad
+\mathrm{SST} = \sum_{i=1}^{n}(y_i-\bar y)^2.
+\]
+
+The coefficient of determination is computed as
+\[
+R^2
+=1-\frac{\sum_{i=1}^{n}(y_i-\hat y_i)^2}{\mathrm{SST}},
+\]
+
+The root mean squared error (RMSE), in GRDP-per-capita units, is
+\[
+\mathrm{RMSE}
+=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2}.
+\]
+
+```{r}
+# Prepare OLS diagnostics.
+training_diagnostics <- prepare_model_diagnostics(
+  training_data,
+  training_predictions,
+  model_name = "OLS"
+)
+
+holdout_diagnostics <- prepare_model_diagnostics(
+  holdout_data,
+  holdout_predictions,
+  model_name = "OLS"
+)
+
+model_comparison_metrics <- bind_rows(
+  Training = training_diagnostics$metrics,
+  Holdout = holdout_diagnostics$metrics,
+  .id = "Dataset"
+)
+print(model_comparison_metrics)
+```
+
+```{r, include = FALSE}
+# Save
+write.csv(
+  training_diagnostics$diagnostics,
+  file.path(data_output_dir, "ols_model_training_diagnostics.csv"),
+  row.names = FALSE
+)
+write.csv(
+  holdout_diagnostics$diagnostics,
+  file.path(data_output_dir, "ols_model_holdout_diagnostics.csv"),
+  row.names = FALSE
+)
+write.csv(
+  model_comparison_metrics,
+  file.path(data_output_dir, "ols_model_comparison_metrics.csv"),
+  row.names = FALSE
+)
+```
+
+```{r}
+# Plot training actual vs fitted.
+training_actual_fitted_plot <- plot_actual_vs_fitted(
+  training_data,
+  training_predictions,
+  "OLS"
+)
+```
+```{r, echo = FALSE}
+# Save and display
+training_actual_fitted_path <- file.path(
+  figure_output_dir,
+  "ols_model_training_actual_vs_fitted.png"
+)
+ggsave(
+  training_actual_fitted_path,
+  training_actual_fitted_plot,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+
+knitr::include_graphics(training_actual_fitted_path)
+```
+
+```{r}
+# Plot holdout actual vs fitted.
+holdout_actual_fitted_plot <- plot_actual_vs_fitted(
+  holdout_data,
+  holdout_predictions,
+  "OLS"
+)
+```
+```{r, echo = FALSE}
+# Save and display
+holdout_actual_fitted_path <- file.path(
+  figure_output_dir,
+  "ols_model_holdout_actual_vs_fitted.png"
+)
+ggsave(
+  holdout_actual_fitted_path,
+  holdout_actual_fitted_plot,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+
+knitr::include_graphics(holdout_actual_fitted_path)
+```
+
+```{r}
+# Plot training diagnostic plots.
+training_plots <- plot_residual_diagnostics(
+  training_diagnostics$diagnostics,
+  "OLS"
+)
+```
+```{r, echo = FALSE}
+# Save and display
+training_diagnostics_path <- file.path(
+  figure_output_dir,
+  "ols_model_training_residual_diagnostics.png"
+)
+ggsave(
+  training_diagnostics_path,
+  training_plots$combined,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+
+knitr::include_graphics(training_diagnostics_path)
+```
+
+```{r}
+# Plot holdout diagnostic plots.
+holdout_plots <- plot_residual_diagnostics(
+  holdout_diagnostics$diagnostics,
+  "OLS"
+)
+```
+```{r, echo = FALSE}
+# Save and display
+holdout_diagnostics_path <- file.path(
+  figure_output_dir,
+  "ols_model_holdout_residual_diagnostics.png"
+)
+ggsave(
+  holdout_diagnostics_path,
+  holdout_plots$combined,
+  width = 11.25,
+  height = 6.875,
+  dpi = 160
+)
+
+knitr::include_graphics(holdout_diagnostics_path)
+```
+
+### Training using all data
+
+Prepare the complete dataset for the full OLS model. All observations are used to standardize the predictor variables and response variable.
+
+```{r}
+full_model_data <- prepare_full_model_setup(regression_data)
+X <- full_model_data$X
+y <- full_model_data$y
+years <- full_model_data$years
+feature_columns <- full_model_data$feature_columns
+feature_means <- full_model_data$feature_means
+feature_sds <- full_model_data$feature_sds
+response_mean <- full_model_data$response_mean
+response_sd <- full_model_data$response_sd
+```
+
+Fit the OLS regression model using all available years.
+
+```{r}
+# Fit the full-data OLS model.
+full_ols_fit <- lm.fit(
+  x = X,
+  y = as.numeric(y)
+)
+beta_hat <- full_ols_fit$coefficients
+
+# Report fitted coefficients and training predictions.
+predictions <- as.vector(X %*% beta_hat) *
+  response_sd + response_mean
+
+cat("\nEstimated Full-Data OLS Coefficients:\n")
+print(full_ols_fit$coefficients)
+
+# Save fitted model
+fitted_model <- local({
+  coefficients <- beta_hat
+  variable_names <- colnames(X)
+  training_years <- years
+
+  feature_means <- feature_means
+  feature_sds <- feature_sds
+
+  response_mean <- response_mean
+  response_sd <- response_sd
+
+  list(
+    coefficients = coefficients,
+    variable_names = variable_names,
+    years = training_years,
+    feature_columns = feature_columns,
+    feature_means = feature_means,
+    feature_sds = feature_sds,
+    response_mean = response_mean,
+    response_sd = response_sd,
+    predict = function(newdata) {
+      # Calculate temporal extrapolation weights.
+      T <- length(training_years)
+      time_index <- seq_len(T)
+      time_mean <- mean(time_index)
+
+      target_index <- newdata$year - min(training_years) + 1
+
+      temporal_weights <- sapply(target_index, function(t_star) {
+        1 / T +
+          (t_star - time_mean) *
+            (time_index - time_mean) /
+            sum((time_index - time_mean)^2)
+      })
+
+      # Standardize prediction features.
+      newdata <- scale_features(
+        newdata, feature_columns, feature_means, feature_sds
+      )
+
+      scaled_features <- newdata |>
+        select(paste0(feature_columns, "_scaled")) |>
+        as.matrix()
+
+      # Construct prediction matrix.
+      prediction_X <- cbind(t(temporal_weights), scaled_features) |>
+        `colnames<-`(variable_names)
+
+      # Calculate raw predictions.
+      as.vector(prediction_X %*% coefficients) *
+        response_sd + response_mean
+    }
+  )
+})
+
+model_path <- file.path(model_output_dir, "ols_model.rds")
+saveRDS(fitted_model, model_path)
+print(paste("Model saved to:", model_path))
+```
+
+### 2025 Level-2 Predictions
+
+Using the trained model from the previous section, we predict GRDP per capita for each level-2 unit using the extrapolated 2025 year effect and the same means and standard deviations used to standardize the training data.
+
+```{r}
+# Setting up prediction data
+level2_prediction_data <- prepare_prediction_data(
+  prediction_data = prediction_data,
+  provincial_grdp_data = provincial_grdp_data,
+  provincial_population_data = provincial_population_data,
+  feature_columns = feature_columns,
+  feature_means = feature_means,
+  feature_sds = feature_sds
+)
+```
+
+The raw prediction is
+\[
+\hat{y}_{i,2025}
+=
+\sum_{t=1}^{T} w_t \alpha_t
++
+\sum_{m=1}^{p} \beta_m X_{mi,2025}.
+\]
+```{r}
+# Make raw prediction
+raw_predictions <- fitted_model$predict(level2_prediction_data)
+level2_prediction_data$raw_predictions <- raw_predictions
+```
+
+Next, we adjust these predictions so that their population weighted total matches the province's reported 2025 GRDP per capita multiplied by its total population.
+
+#### Adjustment Solution 1: Additive adjustment
+
+To do this, we add the same adjustment \(\delta_j\) to every level-2 prediction within province \(j\):
+
+\[ \tilde y_{ij} = \hat y_{ij} + \delta_j \]
+
+The adjustment is calculated as:
+
+\[ \delta_j = \frac{g_j\sum_{i\in j}P_{ij}-\sum_{i\in j}P_{ij}\hat y_{ij}} {\sum_{i\in j}P_{ij}} \]
+
+where \(g_j\) is the province's reported GRDP per capita and \(P_{ij}\) is the population of level-2 unit \(i\).
+
+```{r}
+# Adjustment Solution 1: Additive adjustment
+calculate_additive_adjustments <- function(level2_prediction_data) {
+  province_groups <- split(
+    seq_len(nrow(level2_prediction_data)),
+    level2_prediction_data$level_1
+  )
+
+  vapply(province_groups, function(idx) {
+    population <- level2_prediction_data$population[idx]
+
+    level2_prediction_data$grdp_pc_2025[idx[1]] -
+      weighted.mean(
+        level2_prediction_data$raw_predictions[idx],
+        population
+      )
+  }, numeric(1))
+}
+
+# Apply additive adjustment
+additive_adjustments <- calculate_additive_adjustments(
+  level2_prediction_data
+)
+
+level2_prediction_data$additive_adjustment <-
+  unname(additive_adjustments[level2_prediction_data$level_1])
+
+level2_prediction_data$additive_predictions <-
+  level2_prediction_data$raw_predictions +
+  level2_prediction_data$additive_adjustment
+```
+
+#### Adjustment Solution 2: Proportional scaling
+
+Another approach is to adjust the level-2 predictions by multiplying every prediction within province \(j\) by a common scaling factor:
+
+\[ s_j = \frac{g_j}{\bar{y}_j}, \]
+
+where
+
+\[ \bar{y}_j = \frac{\sum_{i=1}^{n_j} P_{ij}\hat{y}_{ij}} {\sum_{i=1}^{n_j} P_{ij}} \]
+
+is the population-weighted average of the raw level-2 predictions in province \(j\).
+The adjusted prediction for each level-2 unit is then:
+
+\[ \tilde {y}_{ij}=s_j\hat{y}_{ij}. \]
+
+```{r}
+# Adjustment Solution 2: Proportional scaling
+calculate_scaling_adjustments <- function(level2_prediction_data) {
+  province_groups <- split(
+    seq_len(nrow(level2_prediction_data)),
+    level2_prediction_data$level_1
+  )
+
+  vapply(province_groups, function(idx) {
+    population <- level2_prediction_data$population[idx]
+
+    predicted_mean <- weighted.mean(
+      level2_prediction_data$raw_predictions[idx],
+      population
+    )
+
+    level2_prediction_data$grdp_pc_2025[idx[1]] /
+      predicted_mean
+  }, numeric(1))
+}
+
+# Apply proportional scaling
+scaling_adjustments <- calculate_scaling_adjustments(level2_prediction_data)
+
+level2_prediction_data$scaling_adjustments <-
+  unname(scaling_adjustments[level2_prediction_data$level_1])
+
+level2_prediction_data$scaled_predictions <-
+  level2_prediction_data$raw_predictions *
+    level2_prediction_data$scaling_adjustments
+```
+
+```{r, include=FALSE}
+# Save prediction results
+prediction_output <- file.path(
+  data_output_dir,
+  "ols_model_level2_predictions.csv"
+)
+
+write.csv(
+  level2_prediction_data,
+  prediction_output,
+  row.names = FALSE
+)
+```

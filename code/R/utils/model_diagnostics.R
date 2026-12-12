@@ -175,15 +175,22 @@ plot_residual_diagnostics <- function(
     "Fitted values", "Residual"
   )
 
-  # 2. Model 2: residual vs fitted.
-  p2 <- residual_plot(
-    diagnostics,
-    "comparison_fitted", "comparison_residual",
-    paste(comparison_name, "residual vs fitted"),
-    "Fitted values", "Residual",
-    color = "#D55E00",
-    smooth_color = "#0072B2"
-  )
+  # 2. Comparison model: residual vs fitted, when provided.
+  has_comparison <- all(c(
+    "comparison_fitted",
+    "comparison_residual"
+  ) %in% names(diagnostics))
+
+  if (has_comparison) {
+    p2 <- residual_plot(
+      diagnostics,
+      "comparison_fitted", "comparison_residual",
+      paste(comparison_name, "residual vs fitted"),
+      "Fitted values", "Residual",
+      color = "#D55E00",
+      smooth_color = "#0072B2"
+    )
+  }
 
   # 3. Normal Q-Q plot.
   p3 <- ggplot(
@@ -239,22 +246,30 @@ plot_residual_diagnostics <- function(
     ) +
     theme_minimal()
 
-  # Combine the eight plots.
+  diagnostic_plots <- c(
+    list(p1),
+    if (has_comparison) list(p2),
+    list(p3, p4),
+    feature_plots,
+    list(p8)
+  )
+
   diagnostic_plot <- patchwork::wrap_plots(
-    c(list(p1, p2, p3, p4), feature_plots, list(p8)),
+    diagnostic_plots,
     ncol = 4
   ) +
     patchwork::plot_annotation(
-      title = paste(
-        model_name, "and", comparison_name,
-        "residual diagnostics"
-      )
+      title = if (has_comparison) {
+        paste(model_name, "and", comparison_name, "residual diagnostics")
+      } else {
+        paste(model_name, "residual diagnostics")
+      }
     )
 
   return(list(
     individual = list(
       residual_fitted = p1,
-      comparison_residual_fitted = p2,
+      comparison_residual_fitted = if (has_comparison) p2 else NULL,
       qq = p3,
       scale_location = p4,
       feature_plots = feature_plots,
