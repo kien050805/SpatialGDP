@@ -16,6 +16,7 @@ data/
 ├── average_radiance/               # Generated average radiance data
 ├── max_rad/                        # Generated maximum-radiance pixel coordinates
 ├── centroid/                       # Generated administrative centroids
+├── model_summary/                  # Models summary
 ├── training_data/                  # Model-ready datasets
 └── predicted_data/                 # Model predictions
 ```
