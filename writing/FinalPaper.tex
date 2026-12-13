@@ -152,11 +152,10 @@
 
 \appendix
 
-% Use the same counter for figures and tables
 \renewcommand{\thefigure}{\thesection.\arabic{figure}}
-\renewcommand{\thetable}{\thefigure}
-
+\renewcommand{\thetable}{\thesection.\arabic{table}}
 \setcounter{figure}{0}
+\setcounter{table}{0}
 
 \input{sections/A_descriptives.tex}
 
