@@ -1,4 +1,11 @@
-"""Compare calibrated commune-level GRDP per-capita predictions on maps."""
+"""
+Compare calibrated commune-level GRDP per-capita predictions on maps.
+Author: Kien Le
+These modules are intended solely to generate comparative figures for the paper and are not designed for practical applications.
+AI disclosure: This code was generated with the assistance of AI. 
+The author has reviewed and edited the code to ensure its accuracy and functionality.
+Last Update: 2026-12-13
+"""
 
 from __future__ import annotations
 
