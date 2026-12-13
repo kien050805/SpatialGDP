@@ -12,6 +12,36 @@
 \usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{subcaption}
+\usepackage{caption}
+\usepackage{threeparttable}
+
+\captionsetup[figure]{
+    labelfont=bf,
+    labelsep=colon,
+    justification=raggedright,
+    singlelinecheck=false,
+    font=small % Makes the entire caption area smaller than main text
+}
+
+\captionsetup[table]{
+    labelfont=bf,
+    labelsep=colon,
+    justification=raggedright,
+    singlelinecheck=false,
+    font=small % Makes the entire table caption area smaller than main text
+}
+
+\newcommand{\apacaption}[2]{
+  \caption[#1]{\textbf{#1.} \textnormal{#2}}%
+}
+
+\newcommand{\tablenote}[1]{
+  \par\smallskip
+  {\raggedright\small\textit{Note.} #1\par}%
+}
+
+
+
 \usepackage[
     style=apa,
     backend=biber,
@@ -129,6 +159,8 @@
 
 \input{sections/A_descriptives.tex}
 
+\input{sections/B_estimations.tex}
 
+\input{sections/C_proofs.tex}
 
 \end{document}

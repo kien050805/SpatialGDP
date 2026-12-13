@@ -1,72 +1,72 @@
 "Measure","Model_A","Model_B","Pearson_r"
-"Additive adjustment","GWR (centroid)","GWR (centroid)",1
-"Additive adjustment","GWR (maximum-radiance location)","GWR (centroid)",0.992007095285045
-"Additive adjustment","Linear model","GWR (centroid)",0.860976289083081
-"Additive adjustment","Neural network","GWR (centroid)",0.811470260539486
-"Additive adjustment","OLS model","GWR (centroid)",0.861055954082304
-"Additive adjustment","Ridge model","GWR (centroid)",0.861066062902513
-"Additive adjustment","GWR (centroid)","GWR (maximum-radiance location)",0.992007095285045
-"Additive adjustment","GWR (maximum-radiance location)","GWR (maximum-radiance location)",1
-"Additive adjustment","Linear model","GWR (maximum-radiance location)",0.87405618948566
-"Additive adjustment","Neural network","GWR (maximum-radiance location)",0.827962459121683
-"Additive adjustment","OLS model","GWR (maximum-radiance location)",0.87412573853894
-"Additive adjustment","Ridge model","GWR (maximum-radiance location)",0.874134419524427
-"Additive adjustment","GWR (centroid)","Linear model",0.860976289083081
-"Additive adjustment","GWR (maximum-radiance location)","Linear model",0.87405618948566
+"Additive adjustment","Centroid GWR","Centroid GWR",1
+"Additive adjustment","MaxRad GWR","Centroid GWR",0.992007095285045
+"Additive adjustment","Linear model","Centroid GWR",0.860976289083081
+"Additive adjustment","Neural network","Centroid GWR",0.811470260539486
+"Additive adjustment","OLS model","Centroid GWR",0.861055954082304
+"Additive adjustment","Ridge model","Centroid GWR",0.861066062902513
+"Additive adjustment","Centroid GWR","MaxRad GWR",0.992007095285045
+"Additive adjustment","MaxRad GWR","MaxRad GWR",1
+"Additive adjustment","Linear model","MaxRad GWR",0.87405618948566
+"Additive adjustment","Neural network","MaxRad GWR",0.827962459121683
+"Additive adjustment","OLS model","MaxRad GWR",0.87412573853894
+"Additive adjustment","Ridge model","MaxRad GWR",0.874134419524427
+"Additive adjustment","Centroid GWR","Linear model",0.860976289083081
+"Additive adjustment","MaxRad GWR","Linear model",0.87405618948566
 "Additive adjustment","Linear model","Linear model",1
 "Additive adjustment","Neural network","Linear model",0.971557905300097
 "Additive adjustment","OLS model","Linear model",0.999999837824139
 "Additive adjustment","Ridge model","Linear model",0.99999979478264
-"Additive adjustment","GWR (centroid)","Neural network",0.811470260539486
-"Additive adjustment","GWR (maximum-radiance location)","Neural network",0.827962459121683
+"Additive adjustment","Centroid GWR","Neural network",0.811470260539486
+"Additive adjustment","MaxRad GWR","Neural network",0.827962459121683
 "Additive adjustment","Linear model","Neural network",0.971557905300097
 "Additive adjustment","Neural network","Neural network",1
 "Additive adjustment","OLS model","Neural network",0.971440108832351
 "Additive adjustment","Ridge model","Neural network",0.971425828301324
-"Additive adjustment","GWR (centroid)","OLS model",0.861055954082304
-"Additive adjustment","GWR (maximum-radiance location)","OLS model",0.87412573853894
+"Additive adjustment","Centroid GWR","OLS model",0.861055954082304
+"Additive adjustment","MaxRad GWR","OLS model",0.87412573853894
 "Additive adjustment","Linear model","OLS model",0.999999837824139
 "Additive adjustment","Neural network","OLS model",0.971440108832351
 "Additive adjustment","OLS model","OLS model",1
 "Additive adjustment","Ridge model","OLS model",0.999999997238402
-"Additive adjustment","GWR (centroid)","Ridge model",0.861066062902513
-"Additive adjustment","GWR (maximum-radiance location)","Ridge model",0.874134419524427
+"Additive adjustment","Centroid GWR","Ridge model",0.861066062902513
+"Additive adjustment","MaxRad GWR","Ridge model",0.874134419524427
 "Additive adjustment","Linear model","Ridge model",0.99999979478264
 "Additive adjustment","Neural network","Ridge model",0.971425828301324
 "Additive adjustment","OLS model","Ridge model",0.999999997238402
 "Additive adjustment","Ridge model","Ridge model",1
-"Proportional scaling","GWR (centroid)","GWR (centroid)",1
-"Proportional scaling","GWR (maximum-radiance location)","GWR (centroid)",0.992714426862374
-"Proportional scaling","Linear model","GWR (centroid)",0.910802151723414
-"Proportional scaling","Neural network","GWR (centroid)",0.838384661046814
-"Proportional scaling","OLS model","GWR (centroid)",0.912160629155705
-"Proportional scaling","Ridge model","GWR (centroid)",0.910872558730428
-"Proportional scaling","GWR (centroid)","GWR (maximum-radiance location)",0.992714426862374
-"Proportional scaling","GWR (maximum-radiance location)","GWR (maximum-radiance location)",1
-"Proportional scaling","Linear model","GWR (maximum-radiance location)",0.917650467926232
-"Proportional scaling","Neural network","GWR (maximum-radiance location)",0.852782562219724
-"Proportional scaling","OLS model","GWR (maximum-radiance location)",0.918754330344831
-"Proportional scaling","Ridge model","GWR (maximum-radiance location)",0.917707941527886
-"Proportional scaling","GWR (centroid)","Linear model",0.910802151723414
-"Proportional scaling","GWR (maximum-radiance location)","Linear model",0.917650467926232
+"Proportional scaling","Centroid GWR","Centroid GWR",1
+"Proportional scaling","MaxRad GWR","Centroid GWR",0.992714426862374
+"Proportional scaling","Linear model","Centroid GWR",0.910802151723414
+"Proportional scaling","Neural network","Centroid GWR",0.838384661046814
+"Proportional scaling","OLS model","Centroid GWR",0.912160629155705
+"Proportional scaling","Ridge model","Centroid GWR",0.910872558730428
+"Proportional scaling","Centroid GWR","MaxRad GWR",0.992714426862374
+"Proportional scaling","MaxRad GWR","MaxRad GWR",1
+"Proportional scaling","Linear model","MaxRad GWR",0.917650467926232
+"Proportional scaling","Neural network","MaxRad GWR",0.852782562219724
+"Proportional scaling","OLS model","MaxRad GWR",0.918754330344831
+"Proportional scaling","Ridge model","MaxRad GWR",0.917707941527886
+"Proportional scaling","Centroid GWR","Linear model",0.910802151723414
+"Proportional scaling","MaxRad GWR","Linear model",0.917650467926232
 "Proportional scaling","Linear model","Linear model",1
 "Proportional scaling","Neural network","Linear model",0.967160037735624
 "Proportional scaling","OLS model","Linear model",0.999973256215727
 "Proportional scaling","Ridge model","Linear model",0.999999932334477
-"Proportional scaling","GWR (centroid)","Neural network",0.838384661046814
-"Proportional scaling","GWR (maximum-radiance location)","Neural network",0.852782562219724
+"Proportional scaling","Centroid GWR","Neural network",0.838384661046814
+"Proportional scaling","MaxRad GWR","Neural network",0.852782562219724
 "Proportional scaling","Linear model","Neural network",0.967160037735624
 "Proportional scaling","Neural network","Neural network",1
 "Proportional scaling","OLS model","Neural network",0.965458575487966
 "Proportional scaling","Ridge model","Neural network",0.967076852136595
-"Proportional scaling","GWR (centroid)","OLS model",0.912160629155705
-"Proportional scaling","GWR (maximum-radiance location)","OLS model",0.918754330344831
+"Proportional scaling","Centroid GWR","OLS model",0.912160629155705
+"Proportional scaling","MaxRad GWR","OLS model",0.918754330344831
 "Proportional scaling","Linear model","OLS model",0.999973256215727
 "Proportional scaling","Neural network","OLS model",0.965458575487966
 "Proportional scaling","OLS model","OLS model",1
 "Proportional scaling","Ridge model","OLS model",0.999975865087973
-"Proportional scaling","GWR (centroid)","Ridge model",0.910872558730428
-"Proportional scaling","GWR (maximum-radiance location)","Ridge model",0.917707941527886
+"Proportional scaling","Centroid GWR","Ridge model",0.910872558730428
+"Proportional scaling","MaxRad GWR","Ridge model",0.917707941527886
 "Proportional scaling","Linear model","Ridge model",0.999999932334477
 "Proportional scaling","Neural network","Ridge model",0.967076852136595
 "Proportional scaling","OLS model","Ridge model",0.999975865087973

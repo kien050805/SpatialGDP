@@ -206,10 +206,6 @@ The fitting utility uses the shared standardized response and design matrix for 
 # Report estimated coefficients and training/holdout performance.
 fitted_model <- lm(y_train ~ 0 + X_train)
 summary(fitted_model)
-
-fit <- lm(data = training_data, y_train ~ log(mean_radiance))
-
-summary(fit)
 ```
 
 ### Statistical Summary and Residual Diagnostics

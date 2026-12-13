@@ -1,54 +1,88 @@
 \section{Results}
 \label{sec:results}
 
-\subsection{Model Performance at the Provincial Level}
-Table~\ref{tab:model_comparison} presents the performance of the six evaluated models. The Neural Network achieves the strongest results on both the training and 2025 holdout data, while GWR with centroid-based locations performs best among the remaining models.
+\subsection{Baseline Ordinary Least Squares}
+
+The results of the baseline OLS can be referred to from table~\ref{tab:ols_regression_summary}. The positive coefficient for mean NTL radiance indicates that higher radiance is associated with higher provincial GRDP per capita. Population also has a positive and significant coefficient, whereas pixel count has a negative and significant coefficient. The year indicators vary in significance, with 2024 significant at the 1\% level. Overall, the model explains 47.35\% of variation in the training data and retains a positive $R^2$ of 0.3953 on the 2025 holdout, although its holdout RMSE increases to 35.3103 million VND per person.
 
 \begin{table}[htbp]
     \centering
-    \caption{Training and 2025 holdout performance by model}
-    \label{tab:model_comparison}
+    \small
+    \apacaption{Baseline OLS regression summary}{The model uses standardized provincial GRDP per capita as the response and separate indicators for 2020--2024.}
+    \label{tab:ols_regression_summary}
     \begin{tabular}{lrrrr}
-        \hline
-                                        & \multicolumn{2}{c}{Training}
-                                        & \multicolumn{2}{c}{2025 holdout}                             \\
-        \cline{2-3} \cline{4-5}
-        Model                           & RMSE                             & $R^2$  & RMSE    & $R^2$  \\
-        \hline
-        Ordinary Least Squares (OLS)    & 27.1031                          & 0.4735 & 35.3103 & 0.3953 \\
-        Constrained Linear Regression   & 27.1439                          & 0.4719 & 34.9834 & 0.4065 \\
-        Constrained Ridge Regression    & 27.1444                          & 0.4719 & 34.9827 & 0.4065 \\
-        GWR (maximum-radiance location) & 24.1575                          & 0.5817 & 33.7555 & 0.4474 \\
-        GWR (centroid)                  & 22.7498                          & 0.6290 & 32.2643 & 0.4951 \\
-        Neural Network                  & 2.1042                           & 0.9968 & 9.9116  & 0.9524 \\
-        \hline
+        \toprule
+        Term                          & Estimate                                                                                     & Standard error & $t$ value & $p$ value                     \\
+        \midrule
+        Year 2020                     & $-0.29889$                                                                                   & $0.12723$      & $-2.349$  & $0.02002^{*}$                 \\
+        Year 2021                     & $-0.21934$                                                                                   & $0.12714$      & $-1.725$  & $0.08641^{.}$                 \\
+        Year 2022                     & $0.01656$                                                                                    & $0.12710$      & $0.130$   & $0.89653$                     \\
+        Year 2023                     & $0.14316$                                                                                    & $0.12710$      & $1.126$   & $0.26168$                     \\
+        Year 2024                     & $0.35850$                                                                                    & $0.12714$      & $2.820$   & $0.00540^{**}$                \\
+        Mean nighttime-light radiance & $0.22120$                                                                                    & $0.08126$      & $2.722$   & $0.00720^{**}$                \\
+        Population                    & $0.40068$                                                                                    & $0.07814$      & $5.127$   & $8.29 \times 10^{-7}{}^{***}$ \\
+        Pixel count                   & $-0.17260$                                                                                   & $0.06030$      & $-2.862$  & $0.00476^{**}$                \\
+        \midrule
+        \multicolumn{5}{l}{\textit{Model diagnostics}}                                                                                                                                            \\
+        \midrule
+        Residual standard error       & \multicolumn{4}{l}{$0.7411$ on 162 residual degrees of freedom}                                                                                           \\
+        Residual quartiles            & \multicolumn{4}{l}{Min $-1.1342$; Q1 $-0.3987$; Median $-0.0890$; Q3 $0.2388$; Max $3.8698$}                                                              \\
+        $R^2$                         & \multicolumn{4}{l}{$0.4735$}                                                                                                                              \\
+        Adjusted $R^2$                & \multicolumn{4}{l}{$0.4475$}                                                                                                                              \\
+        $F$-statistic                 & \multicolumn{4}{l}{$18.21$ on 8 and 162 degrees of freedom}                                                                                               \\
+        $F$-statistic $p$ value       & \multicolumn{4}{l}{$< 2.2 \times 10^{-16}$}                                                                                                               \\
+        Number of observations        & \multicolumn{4}{l}{$170$}                                                                                                                                 \\
+        Training RMSE                 & \multicolumn{4}{l}{$27.1031$ million VND per person}                                                                                                      \\
+        2025 holdout RMSE             & \multicolumn{4}{l}{$35.3103$ million VND per person}                                                                                                      \\
+        2025 holdout $R^2$            & \multicolumn{4}{l}{$0.3953$}                                                                                                                              \\
+        \bottomrule
     \end{tabular}
-
-    \smallskip
-
-    \parbox{\linewidth}{\footnotesize\textit{Note.} RMSE is in million VND per person.}
+    \tablenote{Coefficients and residual statistics are on the standardized-response scale. $^{***}p < 0.001$, $^{**}p < 0.01$, $^{*}p < 0.05$, $^{.}p < 0.10$.}
 \end{table}
 
-The OLS, constrained linear regression, and constrained ridge regression models exhibit comparable training performance. On the 2025 validation dataset, the two constrained models achieve slightly lower RMSE values and higher $R^2$ scores than the OLS benchmark, which come from the constrained that is enforced on the model. The differences between these model at the reported level of precision.
+\subsection{Model Performance at the Provincial Level}
+Table~\ref{tab:model_comparison} presents the performance of the six evaluated models. The neural network achieves the strongest results on both the training and 2025 holdout data, while \texttt{Centroid} GWR locations performs best among the remaining models.
 
-Both GWR specifications outperform the other models which do not account for spatial location, on both the training and validation datasets. Furthermore, the GWR using centroid specification performs better than the maximum-radiance-based specification across both datasets. Among the non-neural-network models, the results suggest that incorporating spatial information improves predictive performance, particularly when geographic locations are represented by polygon centroids. Although GWR allows coefficients to vary across locations, its predictions remain linear in the explanatory variables at each target location.
+\begin{table}[htbp]
+    \centering
+    \small
+    \apacaption{Training (2020--2024) and 2025 holdout predictive performance by model}{The table reports root mean squared error (RMSE) and the coefficient of determination ($R^2$) for each model on the training and holdout datasets.}
+    \label{tab:model_comparison}
+    \begin{tabular}{lrrrr}
+        \toprule
+                                      & \multicolumn{2}{c}{Training} & \multicolumn{2}{c}{2025 holdout}                    \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+        Model                         & RMSE                         & $R^2$                            & RMSE    & $R^2$  \\
+        \midrule
+        Ordinary Least Squares (OLS)  & 27.1031                      & 0.4735                           & 35.3103 & 0.3953 \\
+        Constrained Linear Regression & 27.1439                      & 0.4719                           & 34.9834 & 0.4065 \\
+        Constrained Ridge Regression  & 27.1444                      & 0.4719                           & 34.9827 & 0.4065 \\
+        \texttt{MaxRad} GWR           & 24.1575                      & 0.5817                           & 33.7555 & 0.4474 \\
+        \texttt{Centroid} GWR         & 22.7498                      & 0.6290                           & 32.2643 & 0.4951 \\
+        Neural Network                & 2.1042                       & 0.9968                           & 9.9116  & 0.9524 \\
+        \bottomrule
+    \end{tabular}
+    \tablenote{RMSE is reported in million VND per person. GWR~=~Geographically Weighted Regression.}
+\end{table}
 
-The neural network is the only model evaluated with a nonlinear functional form. It achieves the best fit on both datasets. However, its training RMSE is substantially lower than its validation RMSE, which is approximately 4.7 times higher, while its $R^2$ decreases by about 0.044. This difference may reflect both the model's greater flexibility and differences between the training and validation datasets, rather than overfitting alone. Despite this performance gap, the neural network achieves the best results on the 2025 validation dataset, outperforming all other models. Its flexible architecture may allow it to capture nonlinear patterns in the data that the other models cannot represent.
+The OLS, constrained linear regression, and constrained ridge regression models exhibit comparable training performance. On the 2025 holdout dataset, the constrained models achieve slightly lower RMSE values and higher $R^2$ scores than the OLS benchmark, potentially reflecting the additional constraints imposed during model estimation. However, these differences are minimal at the reported level of precision.
 
-All evaluated models are retained for commune-level spatialization where the differences between provincial training data and commune-level prediction data may affect the resulting estimates. The provincial-level comparison therefore provides an initial assessment of predictive performance, while the subsequent spatialization results offer a further basis for evaluating the models.
+Both GWR specifications outperform the other linear models on the training and holdout datasets, with \texttt{Centroid} GWR consistently outperforming \texttt{MaxRad} GWR. These results suggest that incorporating spatial information improves predictive performance among linear models, particularly when geographic locations are represented by polygon centroids. Although GWR allows coefficients to vary geographically, its predictions remain linear in the explanatory variables at each target location.
+
+The neural network is the only model evaluated with a nonlinear functional form and achieves the best performance on both datasets. However, its holdout RMSE is approximately 4.7 times higher than its training RMSE, while its $R^2$ decreases by approximately 0.044. This performance gap may reflect the model's greater flexibility and differences between the training and holdout datasets, rather than overfitting alone. Nevertheless, its superior holdout performance suggests that its flexible architecture may capture nonlinear relationships that the other models cannot represent.
 
 \subsection{Hyperparameter Tuning}
 
-Hyperparameters for each model were selected based on the RMSE on the 2025 holdout set. For the constrained ridge model, the selected regularization parameter was $\lambda = 1.957$, which was used in the retraining process. Figure \ref{fig:ridge_lambda_grid_metrics} illustrates the sensitivity of model performance to different values of $\lambda$. The non-zero value of $\lambda$ suggest that penalizing the regression coefficients improves predictive accuracy in this application, although the improvement is modest.
+Hyperparameters for each model were selected based on the RMSE on the 2025 holdout dataset. For the constrained ridge model, the selected regularization parameter was $\lambda = 1.957$, which was used in the retraining process. figure~\ref{fig:ridge_lambda_grid_metrics} illustrates the sensitivity of model performance to different values of $\lambda$. The non-zero value of $\lambda$ suggest that penalizing the regression coefficients improves predictive accuracy in this application, although the improvement is minimal.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{ridge_model/ridge_lambda_grid_metrics.png}
-    \caption{RMSE and $R^2$ across candidate values of the ridge regularization parameter $\lambda$.}
+    \apacaption{2025 holdout performance across ridge penalty values}{The panels show RMSE (left) and $R^2$ (right) across candidate values of the ridge penalty, $\lambda$. The dashed vertical line marks the selected value, $\lambda = 1.957$. RMSE is in million VND per person.}
     \label{fig:ridge_lambda_grid_metrics}
 \end{figure}
 
-For the two GWR models, the selected numbers of nearest neighbors were 91 and 87 for the centroid and maximum radiance models, respectively. The sensitivity of model performance to the neighborhood size is shown in Figure \ref{fig:gw_model_bandwidth_grid_metrics}.
+For the two GWR models, the selected numbers of nearest neighbors were 91 and 87 for the \texttt{Centroid} GWR and \texttt{MaxRad} GWR models, respectively. The sensitivity of model performance to the neighborhood size is shown in figure~\ref{fig:gw_model_bandwidth_grid_metrics}.
 
 \begin{figure}[htbp]
     \centering
@@ -57,7 +91,7 @@ For the two GWR models, the selected numbers of nearest neighbors were 91 and 87
     \begin{subfigure}{\linewidth}
         \centering
         \includegraphics[width=\linewidth]{gw_model/gw_model_centroid_bandwidth_grid_metrics.png}
-        \caption{Centroid-based GWR model.}
+        \caption{\texttt{Centroid} GWR}
         \label{fig:gw_centroid_bandwidth}
     \end{subfigure}
 
@@ -67,20 +101,20 @@ For the two GWR models, the selected numbers of nearest neighbors were 91 and 87
     \begin{subfigure}{\linewidth}
         \centering
         \includegraphics[width=\linewidth]{gw_model/gw_model_max_rad_bandwidth_grid_metrics.png}
-        \caption{Maximum radiance-based GWR model.}
+        \caption{\texttt{MaxRad} GWR}
         \label{fig:gw_max_rad_bandwidth}
     \end{subfigure}
 
-    \caption{RMSE and $R^2$ across candidate values of the number of nearest neighbors for the two GWR models.}
+    \apacaption{2025 holdout performance across GWR bandwidth values}{The panels show RMSE (left) and $R^2$ (right) across candidate nearest-neighbor bandwidths for the \texttt{Centroid} GWR and \texttt{MaxRad} GWR models. Dashed vertical lines mark the selected bandwidths: 91 neighbors for the \texttt{Centroid} GWR model and 87 for the \texttt{MaxRad} GWR model. RMSE is in million VND per person; GWR = Geographically Weighted Regression.}
     \label{fig:gw_model_bandwidth_grid_metrics}
 \end{figure}
 
-For the neural network model, the selected number of hidden units was 13. Figure \ref{fig:nn_grid_metrics} shows how predictive performance varies with the number of hidden units.
+For the neural network model, the selected number of hidden units was 13. Figure~\ref{fig:nn_grid_metrics} shows how predictive performance varies with the number of hidden units.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{nn_model/nn_grid_metrics.png}
-    \caption{RMSE and $R^2$ across candidate values of neural network number of neurons.}
+    \apacaption{2025 holdout performance by neural network hidden-unit count}{The panels show RMSE (left) and $R^2$ (right) for candidate numbers of hidden units. The dashed vertical line marks the selected count of 13. RMSE is in million VND per person.}
     \label{fig:nn_grid_metrics}
 \end{figure}
 
@@ -88,97 +122,93 @@ For the neural network model, the selected number of hidden units was 13. Figure
 
 \subsubsection{Spatial Patterns}
 
-Figure \ref{fig:hanoi_commune_grdp_pc_calibration_comparison} presents the estimated commune-level GRDP per capita in Ha Noi using four representative model-adjustment combinations: Linear model with proportional scaling, Neural Network with proportional scaling, GWR (maximum-radiance location) with additive adjustment, and GWR (centroid) with proportional scaling. Despite differences in model specifications and adjustment methods, all four approaches produce broadly similar spatial patterns. Higher predicted GRDP per capita is concentrated in the urban center, with lower estimates toward the outskirts. This pattern is geographically plausible and consistent with the concentration of economic activities in urban areas.
+Figure~\ref{fig:hanoi_commune_grdp_pc_calibration_comparison} presents the estimated level 2 GRDP per capita in Ha Noi using four representative combinations of models and calibration methods: constrained linear regression with proportional scaling, neural network with proportional scaling, \texttt{MaxRad} GWR with additive adjustment, and \texttt{Centroid} GWR with proportional scaling. The OLS and constrained ridge regression estimates are nearly identical to those of constrained linear regression, as discussed in appendix~\ref{app:estimation_statistics}. Despite differences in model specifications and calibration methods, all four approaches produce broadly similar spatial patterns, with higher predicted GRDP per capita concentrated in the urban center and lower estimates in surrounding rural areas. This pattern is geographically plausible and consistent with the concentration of economic activity in urban areas.
 
 \begin{figure}[htbp]
     \centering
     \begin{subfigure}[t]{0.29\linewidth}
         \centering
         \includegraphics[width=\linewidth]{ha_noi_level2_viirs_radiance_2025.png}
-        \caption{Ha Noi VIIRS radiance}
+        \caption{2025 NPP--VIIRS NTL radiance}
         \label{fig:ha_noi_level2_viirs_radiance_2025}
     \end{subfigure}
     \hfill
     \begin{subfigure}[t]{0.69\linewidth}
         \includegraphics[width=\linewidth]{model_summary/hanoi_commune_grdp_pc_calibration_comparison.png}
-        \caption{Predicted GRDP per capita at the commune level in Ha Noi across selected model-adjustment combinations.}
+        \caption{Adjusted commune-level GRDP per capita estimates}
         \label{fig:hanoi_commune_grdp_pc_calibration_comparison}
     \end{subfigure}
+    \apacaption{Commune-level radiance and GRDP per capita estimates in Ha Noi}{Panel (a) shows 2025 NPP--VIIRS NTL radiance in nW cm$^{-2}$ sr$^{-1}$. Panel (b) maps adjusted 2025 commune-level GRDP per capita for four model-adjustment combinations: linear model with proportional scaling, neural network with proportional scaling, \texttt{MaxRad} GWR with additive adjustment, and \texttt{Centroid} GWR with proportional scaling. GRDP per capita is in million VND per person. The NTL and GRDP maps use separate color scales. GWR = Geographically Weighted Regression.}
+    \label{fig:hanoi_spatialization}
 \end{figure}
 
-However, the spatial patterns are less consistent in certain cases, particularly in Lam Dong. As shown in Figure \ref{fig:lam_dong_commune_grdp_pc_calibration_comparison}, the GWR models produce substantially different spatial estimates compared with the linear and neural network models. This difference may reflect the ability of GWR to incorporate geographic proximity into its estimation, capturing spatial relationships with economic centers in neighboring provinces. It turn out that most of GWR are not really sound because those area except Da Lat are major commune. In contrast, the linear and neural network models do not explicitly account for geographic location. Their predictions appear to place greater emphasis on nighttime light intensity, including areas associated with concentrated agricultural activity such as dragon fruit cultivation. Such patterns may reflect limitations in using nighttime light intensity as a direct proxy for economic output, particularly in areas where agricultural production generates relatively high radiance without corresponding levels of GRDP per capita.
+However, spatial patterns are less consistent across models in Lam Dong. As shown in figure~\ref{fig:lam_dong_commune_grdp_pc_calibration_comparison}, the GWR specifications produce substantially different estimates from the linear and neural network models, potentially reflecting spatial relationships with economic centers in neighboring provinces. However, except for Da Lat, the GWR estimates appear less geographically plausible given the locations of major communes. In contrast, the linear and neural network models do not explicitly account for geographic location, and their predictions appear to be more strongly influenced by mean NTL radiance, particularly in areas of dragon fruit cultivation. These differences highlight the limitations of using NTL radiance as a proxy for economic output, as agricultural lighting may generate substantial radiance without corresponding levels of GRDP per capita.
 
 \begin{figure}[htbp]
     \centering
     \begin{subfigure}[t]{0.29\linewidth}
         \centering
         \includegraphics[width=\linewidth]{lam_dong_level2_viirs_radiance_2025.png}
-        \caption{Lam Dong VIIRS radiance}
+        \caption{2025 NPP--VIIRS NTL radiance}
         \label{fig:lam_dong_level2_viirs_radiance_2025}
     \end{subfigure}
     \hfill
     \begin{subfigure}[t]{0.69\linewidth}
         \includegraphics[width=\linewidth]{model_summary/lam_dong_commune_grdp_pc_calibration_comparison.png}
-        \caption{Predicted GRDP per capita at the commune level in Lam Dong across selected model-adjustment combinations.}
+        \caption{Adjusted commune-level GRDP per capita estimates}
         \label{fig:lam_dong_commune_grdp_pc_calibration_comparison}
     \end{subfigure}
+    \apacaption{Commune-level radiance and GRDP per capita estimates in Lam Dong}{Panel (a) shows 2025 NPP--VIIRS NTL radiance in nW cm$^{-2}$ sr$^{-1}$. Panel (b) maps adjusted 2025 commune-level GRDP per capita for four model-adjustment combinations: linear model with proportional scaling, neural network with proportional scaling, \texttt{MaxRad} GWR with additive adjustment, and \texttt{Centroid} GWR with proportional scaling. GRDP per capita is in million VND per person. The NTL and GRDP maps use separate color scales. GWR~=~Geographically Weighted Regression.}
+    \label{fig:lam_dong_spatialization}
 \end{figure}
 
 
-\subsubsection{Distribution and Spread of Predicted Values}
+\subsubsection{Distribution and Variability of Predicted Values}
 
-Figure \ref{fig:commune_prediction_density_by_model} compares the distributions of predicted commune-level GRDP per capita across models in relation to mean nighttime light radiance. Overall, the models produce broadly similar distributions, suggesting that they capture comparable relationships between nighttime light intensity and estimated economic output. No model exhibits a substantially different overall distribution from the others.
+Figure~\ref{fig:commune_prediction_density_by_model} compares the distributions of predicted level 2 GRDP per capita across models in relation to mean NTL radiance. Overall, the models produce similar distributions, suggesting that they capture similar relationships between NTL radiance and estimated economic output. No model produces a substantially different distribution from the others.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\linewidth]{model_summary/commune_prediction_density_by_model.png}
-    \caption{Distribution of predicted commune-level GRDP per capita by model in relation to mean nighttime light radiance.}
+    \includegraphics[width=\linewidth]{model_summary/commune_prediction_density_by_model.png}
+    \apacaption{Distributions of 2025 commune-level GRDP per capita predictions by model and adjustment}{The panels show prediction density for additive adjustment (top) and proportional scaling (bottom). Predicted GRDP per capita is in million VND per person. OLS~=~Ordinary Least Squares; GWR~=~Geophically Weighted Regression.}
     \label{fig:commune_prediction_density_by_model}
 \end{figure}
 
-Despite these similarities, the models differ in the dispersion of their predictions. GWR produces greater variation in predicted GRDP per capita, reflecting its ability to capture spatial heterogeneity. In contrast, the linear and ridge models produce relatively similar distributions with more moderate variation. The neural network generates the most concentrated predictions around the mean, suggesting a tendency to smooth out differences across communes.
-
-These differences are also evident in the selected provincial comparisons shown in Figure \ref{fig:selected_province_prediction_boxplots}, which include Ha Noi, Ho Chi Minh City, Quang Ninh, and Lam Dong. GWR exhibits wider prediction ranges and greater dispersion across these provinces, while the neural network produces comparatively narrower distributions. The greater variation in GWR predictions also introduces a potential limitation: some predictions become negative after additive adjustment, despite the original model predictions being nonnegative. This issue is not observed under proportional scaling.
+Despite these similarities, the models differ in the variability of their predictions. GWR produces greater variation in predicted GRDP per capita, reflecting its ability to capture spatial heterogeneity. In contrast, the linear and ridge models produce similar distributions with more moderate variation. The neural network generates the most concentrated predictions around the mean, suggesting a tendency to smooth out differences across communes. These differences are evident in the selected provincial comparisons shown in figure~\ref{fig:selected_province_prediction_boxplots}, which include Ha Noi, Ho Chi Minh City, Quang Ninh, and Lam Dong. GWR exhibits wider prediction ranges and greater variability across these provinces, while the neural network produces comparatively narrower distributions.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\linewidth]{model_summary/selected_province_prediction_boxplots.png}
-    \caption{Distribution of predicted commune-level GRDP per capita across selected provinces.}
+    \includegraphics[width=\linewidth]{model_summary/selected_province_prediction_boxplots.png}
+    \apacaption{2025 commune-level GRDP per capita predictions across selected provinces}{Panels show Ha Noi, Lam Dong, Quang Ninh, and Ho Chi Minh City; rows show additive adjustment (top) and proportional scaling (bottom). Boxplots compare the six models. GRDP per capita is in million VND per person.}
     \label{fig:selected_province_prediction_boxplots}
 \end{figure}
 
-Table \ref{tab:prediction_summary} provides summary statistics of the commune-level predictions under both adjustment methods. The linear and ridge models produce nearly identical results, indicating that ridge regularization has little effect on the final spatialized estimates. The neural network has a slightly higher mean predicted GRDP per capita and lower standard deviation and interquartile range than the other models, consistent with its more concentrated prediction distribution.
-
-The GWR models exhibit greater dispersion, particularly in their minimum and maximum predictions. Under additive adjustment, both GWR models produce negative minimum values (-8.40 and -13.95 million VND per capita for the centroid-based and maximum-radiance-based models, respectively). This indicates that additive adjustment can generate economically implausible estimates when the original predictions exhibit substantial spatial variation. Proportional scaling avoids this issue, keeping all predicted values positive while maintaining relatively similar means across adjustment methods. Overall, these results highlight a trade-off between capturing greater spatial heterogeneity and maintaining plausible prediction ranges.
+Table~\ref{tab:prediction_summary} provides summary statistics of level 2 predictions under both calibration methods. The linear and ridge models produce nearly identical results, indicating that ridge regularization has little effect on the final spatialized estimates. The neural network produces a slightly higher mean predicted GRDP per capita, with a lower standard deviation and interquartile range, consistent with its more concentrated distribution. In contrast, the GWR specifications produce greater variability, particularly in their prediction ranges. Despite nonnegative raw predictions, additive adjustment generates negative minimum values of $-8.40$ and $-13.95$ million VND per capita for \texttt{Centroid} GWR and \texttt{MaxRad} GWR, respectively. Proportional scaling avoids this issue, maintaining positive predictions and relatively similar means across calibration methods. These results highlight the importance of calibration method selection in capturing spatial heterogeneity while maintaining economically plausible estimates.
 
 \begin{table}[htbp]
     \centering
-    \caption{Summary statistics of commune-level GRDP per capita predictions across models and adjustment methods.}
+    \apacaption{Summary statistics of 2025 commune-level GRDP per capita predictions}{The table reports the minimum, maximum, mean, standard deviation (SD), and interquartile range (IQR) for each model under additive adjustment and proportional scaling.}
     \label{tab:prediction_summary}
     \small
     \begin{tabular}{llrrrrr}
         \toprule
-        Adjustment & Model               & Min.   & Max.   & Mean   & SD    & IQR   \\
+        Adjustment & Model                 & Min.   & Max.   & Mean   & SD    & IQR   \\
         \midrule
         \multirow{5}{*}{Additive}
-                   & Linear model        & 47.09  & 292.26 & 102.95 & 45.36 & 39.97 \\
-                   & Ridge model         & 47.08  & 292.34 & 102.94 & 45.37 & 40.01 \\
-                   & Neural network      & 39.75  & 276.95 & 106.74 & 44.02 & 34.34 \\
-                   & GWR (centroid)      & -8.40  & 518.13 & 99.79  & 51.33 & 35.63 \\
-                   & GWR (max. radiance) & -13.95 & 466.45 & 100.10 & 51.17 & 37.77 \\
+                   & Linear model          & 47.09  & 292.26 & 102.95 & 45.36 & 39.97 \\
+                   & Ridge model           & 47.08  & 292.34 & 102.94 & 45.37 & 40.01 \\
+                   & Neural network        & 39.75  & 276.95 & 106.74 & 44.02 & 34.34 \\
+                   & \texttt{Centroid} GWR & -8.40  & 518.13 & 99.79  & 51.33 & 35.63 \\
+                   & \texttt{MaxRad} GWR   & -13.95 & 466.45 & 100.10 & 51.17 & 37.77 \\
         \midrule
         \multirow{5}{*}{Proportional}
-                   & Linear model        & 48.19  & 334.58 & 102.76 & 44.54 & 38.42 \\
-                   & Ridge model         & 48.19  & 334.67 & 102.75 & 44.54 & 38.43 \\
-                   & Neural network      & 45.44  & 296.49 & 106.49 & 43.79 & 34.35 \\
-                   & GWR (centroid)      & 22.96  & 541.19 & 99.72  & 49.29 & 38.13 \\
-                   & GWR (max. radiance) & 23.07  & 503.24 & 100.28 & 48.87 & 39.03 \\
+                   & Linear model          & 48.19  & 334.58 & 102.76 & 44.54 & 38.42 \\
+                   & Ridge model           & 48.19  & 334.67 & 102.75 & 44.54 & 38.43 \\
+                   & Neural network        & 45.44  & 296.49 & 106.49 & 43.79 & 34.35 \\
+                   & \texttt{Centroid} GWR & 22.96  & 541.19 & 99.72  & 49.29 & 38.13 \\
+                   & \texttt{MaxRad} GWR   & 23.07  & 503.24 & 100.28 & 48.87 & 39.03 \\
         \bottomrule
     \end{tabular}
 
-    \vspace{0.1cm}
-    \begin{minipage}{0.95\linewidth}
-        \footnotesize
-        \textit{Note:} Predictions are measured in millions of VND per capita. SD denotes standard deviation, and IQR denotes interquartile range.
-    \end{minipage}
+    \tablenote{Predictions are reported in million VND per person at constant 2010 prices. GWR~=~Geographically Weighted Regression; SD~=~standard deviation; IQR~=~interquartile range.}
 \end{table}

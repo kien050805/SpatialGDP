@@ -9,54 +9,59 @@ An important consideration for this study is the recent change in Vietnam's prov
 
 \subsection{Data}
 
-This study draws on three data sources. First, GRDP per capita, the primary indicator of this study, is obtained from the National Statistics Office of Vietnam (NSO), covering the period from 2020 to 2025.~\textcite{NSO:stats-yearbook-2025} also provides general statistics on national GDP, regional GRDP per capita, population, and population density across Vietnam. Second, nighttime light (NTL) data are obtained from the \emph{Earth Observation Group} (EOG) and are derived from VIIRS observations collected aboard the Suomi NPP satellite, part of the \emph{Joint Polar Satellite System} (JPSS). The dataset covers the period from 2012 to 2025~\parencite{elv-zhi-gho:VIIRS-2012-2019}. Third, administrative boundary shapefiles are obtained from the Humanitarian Data Exchange (HDX), a data-sharing platform supported by the \emph{United Nations Office for the Coordination of Humanitarian Affairs} (OCHA). According to the dataset documentation, the administrative boundaries incorporate updates based on official Vietnamese government decrees. For commune-level administrative boundaries, this study additionally uses shapefiles obtained from \href{https://gis.vn/}{GIS.vn}, a Vietnamese geospatial platform and community resource.
+This study utilizes three data sources. First, GRDP per capita, the primary indicator of this study, is obtained from the National Statistics Office of Vietnam (NSO), covering the period from 2020 to 2025.~\textcite{NSO:stats-yearbook-2025} also provides general statistics on national GDP, regional GRDP per capita, and population across Vietnam. Second, nighttime light (NTL) data are obtained from the \emph{Earth Observation Group} (EOG) and are derived from VIIRS observations collected aboard the Suomi NPP satellite, part of the \emph{Joint Polar Satellite System} (JPSS). The dataset covers the period from 2012 to 2025~\parencite{elv-zhi-gho:VIIRS-2012-2019}. Third, administrative boundary shapefiles are obtained from the Humanitarian Data Exchange (HDX), a data-sharing platform supported by the \emph{United Nations Office for the Coordination of Humanitarian Affairs} (OCHA). According to the dataset documentation, the shapefiles reflect revisions to Vietnam's new provincial-level administrative boundaries. For level 2 administrative boundaries, this study additionally uses shapefiles obtained from \href{https://gis.vn/}{GIS.vn}, a Vietnamese geospatial platform and community resource.
 
 \subsubsection{Gross Regional Domestic Product per capita and Population}
 
-GRDP per capita data for the 34 provinces and centrally governed municipalities in Vietnam, covering the period from 2020 to 2025, were obtained from the \emph{Statistical Yearbook of Viet Nam 2025}. The yearbook is an annual publication issued by the National Statistics Office of Vietnam (NSO) and is available through its official website (\href{https://www.nso.gov.vn/}{www.nso.gov.vn}). The 2025 edition is the first to report GRDP per capita under Vietnam's revised provincial administrative classification, whereas previous editions used the former classification. All figures are reported in constant local currency values, with 2010 as the base year, to account for inflation and enable comparisons over time.
+GRDP per capita data for the 34 provinces and centrally governed municipalities in Vietnam, covering the period from 2020 to 2025, were obtained from the \emph{Statistical Yearbook of Viet Nam 2025}. The yearbook is an annual publication issued by the National Statistics Office of Vietnam and is available through its official website (\href{https://www.nso.gov.vn/}{www.nso.gov.vn}). The 2025 edition is the first to report GRDP per capita under Vietnam's new provincial-level administrative boundaries, whereas previous editions used the former provincial-level administrative boundaries. All figures are reported in constant local currency values, with 2010 as the base year, to account for inflation and enable comparisons over time.
 
-Population data are available at the provincial level through~\textcite{NSO:stats-yearbook-2025}, which reports population estimates and population density for each province. Although commune-level population statistics are also published in individual provincial statistical yearbooks, these publications were not accessible for this study. Therefore, commune-level population data were instead obtained from the administrative restructuring documented in Official Dispatch No. 2896/BNV-CQ\DJ{}P, issued by the Ministry of Home Affairs of Vietnam on 27 May 2025. Population data at both geographic levels are incorporated into the analysis.
+Provincial-level population estimates are obtained from~\textcite{NSO:stats-yearbook-2025}. Although commune-level population statistics are also published in individual provincial statistical yearbooks, these publications were not accessible for this study. Therefore, commune-level population data were instead obtained from the administrative restructuring documented in Official Dispatch No. 2896/BNV-CQ\DJ{}P, issued by the Ministry of Home Affairs of Vietnam on 27 May 2025.
 
 \subsubsection{Mean Nighttime Light radiance}
 
-This study uses the Annual VNL V2 dataset covering 2020--2025, which is processed to reduce the effects of outliers and temporary light sources \parencite{elv-zhi-gho:VIIRS-2012-2019}. The data are provided in GeoTIFF format, with radiance values expressed in $\text{nW}/\text{cm}^2/\text{sr}$. This study uses the average monthly radiance product with background masking, applying both cloud-mask and stray-light-removal configurations. The dataset is referenced to the geographic coordinate system EPSG:4326 (WGS 84) and has a spatial resolution of 15 arc-seconds, equivalent to approximately 500 m at the Equator.
+This study uses the Annual VNL V2 dataset covering 2020--2025, which is processed to reduce the effects of outliers and temporary light sources \parencite{elv-zhi-gho:VIIRS-2012-2019}. The data are provided in GeoTIFF format, with each pixel containing a radiance value in $\text{nW}\text{cm}^{-2}\text{sr}^{-1}$. This study uses the average monthly radiance product with background masking, applying both cloud-mask and stray-light-removal configurations. The dataset is referenced to the geographic coordinate system EPSG:4326 (WGS 84) and has a spatial resolution of 15 arc-seconds, equivalent to approximately 500 m at the Equator.
 
-The NTL data are processed using the \texttt{rasterio} Python library~\parencite{sea:Rasterio}. The raster data are clipped to Vietnam's administrative boundaries, and radiance values are extracted from the pixels within the national boundary. The extracted pixel-level data are subsequently spatially aggregated by calculating the mean radiance within each corresponding administrative unit at both the provincial and commune levels. The resulting distributions are summarized in Tables~\ref{tab:reg_stats} and~\ref{tab:pred_stats}. The commune-level radiance values exhibit substantial deviations from the provincial-level distribution. To mitigate the effects of the highly skewed distribution of radiance values, the mean radiance variable is transformed, when needed, using the natural logarithm of one plus mean radiance:
+The NTL data are processed using the \texttt{rasterio} Python library~\parencite{sea:Rasterio}. The raster data are clipped to Vietnam's administrative boundaries, and radiance values are extracted from the pixels within the boundaries. The extracted radiance data are aggregated by calculating the mean radiance within each administrative unit at both the provincial and commune levels. The resulting distributions are summarized in tables~\ref{tab:reg_stats} and~\ref{tab:pred_stats} from the appendix. The commune-level mean NTL radiance values exhibit substantial deviations from the provincial-level distribution. To mitigate the effects of the highly skewed distribution of radiance values, the mean radiance variable is transformed using the natural logarithm of one plus mean radiance:
 
 $$
     \log(1 + \texttt{mean\_radiance}).
 $$
+
 \subsection{Economic Activity and Potential Outliers}
 
-The spatial distribution of NTL radiance across Vietnam in 2025 is shown in Figure~\ref{fig:level1_viirs_radiance_2025}. NTL radiance is particularly concentrated in the Red River Delta surrounding Hanoi and the lowland areas of southern Vietnam around Ho Chi Minh City. However, several other regions also exhibit high radiance levels despite being located outside the country's major urban centers.
+The spatial distribution of NTL radiance across Vietnam in 2025 is shown in figure~\ref{fig:level1_viirs_radiance_2025}. NTL radiance is particularly concentrated in the Red River Delta surrounding Hanoi and the lowland areas of southern Vietnam around Ho Chi Minh City. However, several other regions also exhibit high radiance levels despite not being located in major urban centers.
 
 \begin{figure}[htbp]
     \centering
     \begin{subfigure}[t]{0.49\linewidth}
         \centering
         \includegraphics[width=\linewidth]{level1_viirs_radiance_2025.png}
-        \caption{Nationwide distribution of VIIRS nighttime radiance}
+        \caption{2025 NPP--VIIRS NTL radiance}
         \label{fig:level1_viirs_radiance_2025}
     \end{subfigure}
     \hfill
     \begin{subfigure}[t]{0.49\linewidth}
         \centering
         \includegraphics[width=\linewidth]{level1_grdp_per_capita_2025.png}
-        \caption{Provincial GRDP per capita}
+        \caption{2025 provincial GRDP per capita}
         \label{fig:level1_grdp_per_capita_2025}
     \end{subfigure}
 
-    \caption{Spatial distribution of nighttime radiance and GRDP per capita across Vietnam, 2025}
+    \smallskip
+
+    \apacaption{Provincial NTL radiance and GRDP per capita in Vietnam}{Panel (a) shows 2025 NPP--VIIRS NTL radiance in nW cm$^{-2}$ sr$^{-1}$. Panel (b) shows 2025 provincial GRDP per capita in million VND per person, at constant 2010 prices.}
+
     \label{fig:level1_spatial_distribution_2025}
 \end{figure}
 
-Quang Ninh recorded the highest GRDP per capita in Vietnam in 2025, at 261.2 million VND (approximately USD 10,000). Its high economic output is largely associated with its coal industry and tourism services~\parencite{NSO:quang-ninh-2025}. The province is also home to Ha Long Bay, a UNESCO World Heritage Site and one of Vietnam's major tourist destinations. However, the coastal geography of this area presents a potential limitation when measuring nighttime radiance. Some tourism-related infrastructure, including hotels and other buildings constructed over coastal waters, may lie outside Vietnam's mapped land boundary. Figure~\ref{fig:quang_ninh_google_maps} illustrates coastal development and land reclamation in the Bai Chay area. Consequently, NTL radiance from these structures may not be captured when extracting radiance within the provincial administrative boundaries. This could lead to an underestimation of the nighttime radiance associated with tourism activities in Quang Ninh.
+
+Quang Ninh recorded the highest GRDP per capita in Vietnam in 2025, at 261.2 million VND (approximately USD 10,000), as shown in yellow in figure~\ref{fig:level1_grdp_per_capita_2025}. Its high economic output is largely associated with its coal industry and tourism services~\parencite{NSO:quang-ninh-2025}. The province is also home to Ha Long Bay, a UNESCO World Heritage Site and one of Vietnam's major tourist destinations. However, the coastal geography of this area presents a potential limitation when measuring NTL radiance. Some infrastructure supporting tourism, including hotels and other buildings constructed over coastal waters, may lie outside Vietnam's mapped land boundary. Figure~\ref{fig:quang_ninh_google_maps} illustrates coastal development and land reclamation in the Bai Chay area. Consequently, excluding NTL radiance beyond provincial boundaries may lead to an underestimation of the NTL radiance associated with tourism in Quang Ninh.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.8\linewidth]{quang_ninh_google_maps.png}
-    \caption{Coastal development in Quang Ninh. The red-and-white lines indicate the administrative boundaries, while some developed areas appear to extend beyond these boundaries into coastal waters~\parencite{GoogleMaps:quang-ninh}.}
+    \apacaption{Coastal development near Bai Chay, Quang Ninh}{The dashed red-and-white lines indicate mapped administrative boundaries. The satellite image shows coastal development near Bai Chay. Source: Google Maps~\parencite{GoogleMaps:quang-ninh}.}
     \label{fig:quang_ninh_google_maps}
 \end{figure}
 
-Another potentially unusual case is Lam Dong, where dragon fruit cultivation is an important agricultural activity. Dragon fruit farmers use artificial lighting at night to stimulate flowering and fruit production. These illuminated agricultural areas can be observed in Figure~\ref{fig:level1_viirs_radiance_2025}. Such agricultural lighting can generate substantial NTL radiance, even though the province does not have an equally high level of economic output per capita. In 2025, Lam Dong recorded a GRDP per capita of 105.2 million VND (approximately USD 4,025). Therefore, NTL radiance from agricultural production may contribute to unusually high radiance values in some parts of the province, potentially creating outliers in the relationship between NTL radiance and GRDP per capita.
+Another potentially unusual pattern is observed in Lam Dong, where dragon fruit cultivation is an important agricultural activity. Dragon fruit farmers use artificial lighting at night to stimulate flowering and fruit production. These illuminated agricultural areas can be observed in figure~\ref{fig:level1_viirs_radiance_2025}. Such agricultural lighting can generate substantial NTL radiance despite Lam Dong's relatively low GRDP per capita of 105.2 million VND (approximately USD 4,025) in 2025. Therefore, NTL radiance from agricultural production may contribute to unusually high NTL radiance values in some parts of the province, potentially creating outliers in the relationship between NTL radiance and GRDP per capita.

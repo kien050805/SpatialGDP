@@ -59,8 +59,8 @@ known_model_labels <- c(
   linear_model = "Linear model",
   ridge_model = "Ridge model",
   nn_model = "Neural network",
-  gw_model_centroid = "GWR (centroid)",
-  gw_model_max_rad = "GWR (maximum-radiance location)"
+  gw_model_centroid = "Centroid GWR",
+  gw_model_max_rad = "MaxRad GWR"
 )
 
 label_model <- function(model_key) {
@@ -561,14 +561,16 @@ provincial_boxplot <- ggplot(
   geom_boxplot(outlier.alpha = 0.25, linewidth = 0.35) +
   facet_grid(Measure ~ Province_label) +
   labs(
-    title = "Predicted Commune-Level GRDP per Capita in Selected Provinces",
+    title = "Predicted Level 2 GRDP per Capita in Selected Provinces",
     x = NULL,
-    y = "Predicted GRDP per capita (million VND/person)"
+    y = "Predicted GRDP per capita (million VND/person)",
+    fill = "Model"
   ) +
   theme_minimal() +
   theme(
-    axis.text.x = element_text(angle = 25, hjust = 1),
-    legend.position = "none"
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    legend.position = "bottom"
   )
 
 ggsave(

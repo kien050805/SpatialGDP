@@ -1,0 +1,124 @@
+\section{Proofs of Level 1 Calibration Consistency}
+\label{app:calibration_proofs}
+
+This appendix establishes the consistency conditions for the two level 2 calibration procedures described in Section~\ref{sec:methods}. For province $j$, let
+$$
+    \mathcal{I}_j=\{1,\ldots,n_j\}
+$$
+denote the set of $n_j$ communes, let $\hat y_{ij}$ denote the raw predicted 2025 GRDP per capita for commune $i$, and let $P_{ij}>0$ denote its population. Let
+$$
+    P_j=\sum_{i\in\mathcal{I}_j}P_{ij},
+    \qquad
+    g_j
+$$
+denote the total population and the reported 2025 provincial GRDP per capita, respectively. The raw population-weighted mean is
+$$
+    \bar y_j^{\,\mathrm{raw}}
+    =
+    \frac{\sum_{i\in\mathcal{I}_j}P_{ij}\hat y_{ij}}
+    {P_j}.
+$$
+
+\subsection{Additive Adjustment}
+\label{app:additive_proof}
+
+Under additive adjustment, each raw level 2 prediction is adjusted by the same province-specific amount,
+$$
+    \tilde y_{ij}^{\,A}=\hat y_{ij}+\delta_j,
+$$
+where
+$$
+    \delta_j
+    =
+    g_j-\bar y_j^{\,\mathrm{raw}}
+    =
+    \frac{
+        g_jP_j-\sum_{i\in\mathcal{I}_j}P_{ij}\hat y_{ij}
+    }{P_j}.
+$$
+This definition requires $P_j>0$, which holds when province $j$ contains at least one commune with positive population.
+
+The population-weighted mean of the adjusted estimates is
+$$
+    \begin{aligned}
+        \bar y_j^{\,A}
+         & = \frac{\sum_{i\in\mathcal{I}_j}
+                 P_{ij}\left(\hat y_{ij}+\delta_j\right)}
+             {P_j}     \\
+         & = \frac{\sum_{i\in\mathcal{I}_j}P_{ij}\hat y_{ij}}
+             {P_j}
+        +
+        \frac{\delta_j\sum_{i\in\mathcal{I}_j}P_{ij}}
+        {P_j}         \\
+         & = \bar y_j^{\,\mathrm{raw}}+\delta_j
+        = \bar y_j^{\,\mathrm{raw}}
+        +(g_j-\bar y_j^{\,\mathrm{raw}})
+        =g_j.
+    \end{aligned}
+$$
+Thus, the population-weighted aggregate level 2 GRDP per capita equals the reported level 1 value:
+$$
+    \frac{\sum_{i\in\mathcal{I}_j}
+        P_{ij}\tilde y_{ij}^{\,A}}
+    {P_j}=g_j.
+$$
+Multiplying both sides by $P_j$ gives the corresponding aggregate GRDP total:
+$$
+    \sum_{i\in\mathcal{I}_j}
+    P_{ij}\tilde y_{ij}^{\,A}
+    =
+    g_jP_j.
+$$
+
+\subsection{Proportional Scaling}
+\label{app:proportional_proof}
+
+Under proportional scaling, every raw level 2 prediction is multiplied by the same province-specific factor,
+$$
+    \tilde y_{ij}^{\,S}=s_j\hat y_{ij},
+$$
+where
+$$
+    s_j
+    =
+    \frac{g_j}
+    {\bar y_j^{\,\mathrm{raw}}}
+    =
+    \frac{g_jP_j}
+    {\sum_{i\in\mathcal{I}_j}P_{ij}\hat y_{ij}}.
+$$
+This method requires $P_j>0$ and
+$$
+    \bar y_j^{\,\mathrm{raw}} = \sum_{i\in\mathcal{I}_j}P_{ij}\hat y_{ij}\neq0.
+$$
+For economically meaningful positive scaling, it also requires that $g_j>0$ and $\bar y_j^{\,\mathrm{raw}}>0$, which makes $s_j>0$.
+
+The population-weighted mean of the scaled estimates is
+$$
+    \begin{aligned}
+        \bar y_j^{\,S}
+         & = \frac{\sum_{i\in\mathcal{I}_j}
+                 P_{ij}s_j\hat y_{ij}}
+             {P_j}              \\
+         & = s_j
+        \frac{\sum_{i\in\mathcal{I}_j}P_{ij}\hat y_{ij}}
+        {P_j} \\
+         & = s_j\bar y_j^{\,\mathrm{raw}}
+        = \frac{g_j}{\bar y_j^{\,\mathrm{raw}}}
+        \bar y_j^{\,\mathrm{raw}}
+        = g_j.
+    \end{aligned}
+$$
+Hence,
+$$
+    \frac{\sum_{i\in\mathcal{I}_j}
+        P_{ij}\tilde y_{ij}^{\,S}}
+    {P_j}=g_j.
+$$
+Multiplying by $P_j$ yields consistency at the aggregate GRDP at level 1:
+$$
+    \sum_{i\in\mathcal{I}_j}
+    P_{ij}\tilde y_{ij}^{\,S}
+    =
+    g_jP_j.
+$$

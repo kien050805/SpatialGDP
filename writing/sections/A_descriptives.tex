@@ -1,62 +1,68 @@
 \section{Descriptive Statistics}
 \label{app:descriptive_statistics}
 
-The descriptive statistics for the regression and prediction datasets are presented in Tables~\ref{tab:reg_stats} and~\ref{tab:pred_stats}, respectively. The regression dataset consists of 204 provincial-level (Level 1) observations covering 34 provinces over the period from 2020 to 2025. In contrast, the prediction dataset contains 3,321 commune-level (Level 2) observations for 2025. The summary statistics include the number of observations ($N$), mean, median, standard deviation (SD), minimum, first quartile (P25), third quartile (P75), and maximum for each variable.
+The descriptive statistics for the regression and prediction datasets are presented in Tables~\ref{tab:reg_stats} and~\ref{tab:pred_stats}, respectively. The regression dataset consists of 204 provincial-level (level 1) observations covering 34 provinces over the period from 2020 to 2025. In contrast, the prediction dataset contains 3,321 commune-level (level 2) observations for 2025. The summary statistics include the number of observations ($N$), mean, median, standard deviation (SD), minimum, first quartile (P25), third quartile (P75), and maximum for each variable.
 
 \begin{table}[htbp]
     \centering
     \small
-    \caption{Descriptive statistics for the regression dataset (level 1)}
+    \setlength{\tabcolsep}{4pt}
+    \apacaption{Descriptive statistics for the provincial-level training data, 2020--2025}{The table summarizes GRDP per capita, population, mean nighttime-light radiance, and pixel count across provincial-year observations.}
     \label{tab:reg_stats}
     \begin{tabular}{lrrrrrrrr}
-        \hline
-        Variable                     & $N$ & Mean     & Median   & SD       & Min.   & P25     & P75     & Max.     \\
-        \hline
-        GRDP per capita              & 204 & 83.00    & 71.65    & 40.02    & 33.10  & 55.80   & 95.23   & 261.20   \\
-        Population (Thous.)          & 204 & 2938.99  & 2874.18  & 2362.01  & 469.81 & 1570.85 & 3478.65 & 13803.80 \\
-        Mean radiance (nW/cm$^2$/sr) & 204 & 1.50     & 0.62     & 1.92     & 0.03   & 0.26    & 1.67    & 7.16     \\
-        Pixel count                  & 204 & 48021.82 & 43989.00 & 24726.18 & 12850  & 29220   & 62093   & 115761   \\
-        \hline
+        \toprule
+        Variable                         & $N$ & Mean     & Median   & SD       & Min.   & P25     & P75     & Max.     \\
+        \midrule
+        GRDP per capita                  & 204 & 83.00    & 71.65    & 40.02    & 33.10  & 55.80   & 95.23   & 261.20   \\
+        Population (thousands of people) & 204 & 2938.99  & 2874.18  & 2362.01  & 469.81 & 1570.85 & 3478.65 & 13803.80 \\
+        Mean NTL radiance                & 204 & 1.50     & 0.62     & 1.92     & 0.03   & 0.26    & 1.67    & 7.16     \\
+        Pixel count                      & 204 & 48021.82 & 43989.00 & 24726.18 & 12850  & 29220   & 62093   & 115761   \\
+        \bottomrule
     \end{tabular}
+    \tablenote{GRDP per capita is reported in million VND per person at constant 2010 prices; population is in thousands of people; radiance is in nW cm$^{-2}$ sr$^{-1}$. $N$ = number of provincial-year observations; SD = standard deviation; P25 and P75 = 25th and 75th percentiles.}
 \end{table}
 
 \begin{table}[htbp]
     \centering
     \small
-    \caption{Descriptive statistics for the prediction dataset (level 2)}
+    \setlength{\tabcolsep}{4pt}
+    \apacaption{Descriptive statistics for the commune-level prediction data, 2025}{The table summarizes population, mean nighttime-light radiance, and pixel count across commune-level observations.}
     \label{tab:pred_stats}
     \begin{tabular}{lrrrrrrrr}
-        \hline
-        Variable                     & $N$  & Mean     & Median & SD       & Min. & P25   & P75   & Max.   \\
-        \hline
-        Population (people)          & 3321 & 33740.74 & 27672  & 28017.92 & 0    & 16012 & 41270 & 250661 \\
-        Mean radiance (nW/cm$^2$/sr) & 3321 & 3.95     & 0.8    & 10.17    & 0    & 0.1   & 2.81  & 136.4  \\
-        Pixel count                  & 3321 & 491.64   & 356.0  & 568.22   & 3    & 165   & 643   & 18436  \\
-        \hline
+        \toprule
+        Variable            & $N$  & Mean     & Median & SD       & Min. & P25   & P75   & Max.   \\
+        \midrule
+        Population (people) & 3321 & 33740.74 & 27672  & 28017.92 & 0    & 16012 & 41270 & 250661 \\
+        Mean NTL radiance   & 3321 & 3.95     & 0.8    & 10.17    & 0    & 0.1   & 2.81  & 136.4  \\
+        Pixel count         & 3321 & 491.64   & 356.0  & 568.22   & 3    & 165   & 643   & 18436  \\
+        \bottomrule
     \end{tabular}
+    \tablenote{Population is in people; radiance is in nW cm$^{-2}$ sr$^{-1}$. $N$ = number of communes; SD = standard deviation; P25 and P75 = 25th and 75th percentiles.}
 \end{table}
 
-Figure~\ref{fig:dataset_distributions} compares the distributions of the three predictors common to the regression and prediction datasets. Population is expressed in people in both datasets, while histogram heights represent within-dataset proportions to account for the difference in sample sizes. The log-transformed horizontal axes preserve zero observations while making the distributions' concentrations and long upper tails more visible. Since the datasets represent different geographic levels and periods, the comparison is intended to be descriptive rather than a direct comparison.
+Figure~\ref{fig:dataset_distributions} compares the distributions of the three predictors common to the regression and prediction datasets. Population is measured in people in both datasets, while histogram heights represent proportions of observations in each dataset to account for differences in sample sizes. The horizontal axes use a logarithmic transformation that retains zero values while improving the visibility of distribution concentrations and long upper tails. Since the datasets represent different geographic levels and periods, the comparison is intended to be descriptive rather than directly comparative.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{summary_stats/summary_stats_dataset_distribution_comparison.png}
-    \caption{Shared predictor distributions in the regression (Level 1) and prediction (Level 2) datasets. The horizontal axes use $\log_{10}(1+x)$, with tick labels in original units; histogram heights are within-dataset shares.}
+    \apacaption{Distributions of shared predictors in the provincial and commune-level datasets}{The panels compare population, mean nighttime-light radiance, and pixel count in provincial training observations (Level 1; 2020--2025) and commune-level prediction observations (Level 2; 2025). The horizontal axes use $\log_{10}(1+x)$ while tick labels show original units; histogram heights are within-dataset proportions. Population is in people, radiance is in nW cm$^{-2}$ sr$^{-1}$, and pixel count is the number of raster pixels.}
     \label{fig:dataset_distributions}
 \end{figure}
 
-The correlation matrices for the regression and prediction datasets are illustrated in Figures~\ref{fig:reg_correlation} and~\ref{fig:pred_correlation}, respectively. These matrices provide an overview of the pairwise linear relationships among the variables at each geographic level.
+The correlation matrices for the regression and prediction datasets are illustrated in figures~\ref{fig:reg_correlation} and~\ref{fig:pred_correlation}, respectively. These matrices provide an overview of the pairwise linear relationships among the variables at each geographic level.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\linewidth]{summary_stats/summary_stats_correlation_heatmap.png}
-    \caption{Correlation matrix for the regression dataset (Level 1)}
+    \includegraphics[width=\linewidth]{summary_stats/summary_stats_correlation_heatmap.png}
+    \apacaption{Pearson correlations among variables in the provincial training data}{Cells show Pearson correlation coefficients for GRDP per capita, population, mean nighttime-light radiance, and pixel count across provincial-year observations. GRDP per capita is in million VND per person at constant 2010 prices; population is in thousands of people; radiance is in nW cm$^{-2}$ sr$^{-1}$.}
     \label{fig:reg_correlation}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\linewidth]{summary_stats/summary_stats_prediction_correlation_heatmap.png}
-    \caption{Correlation matrix for the prediction dataset (Level 2)}
+    \includegraphics[width=\linewidth]{summary_stats/summary_stats_prediction_correlation_heatmap.png}
+    \apacaption{Pearson correlations among predictors in the commune-level data}{Cells show Pearson correlation coefficients for population, mean nighttime-light radiance, and pixel count across 2025 communes. Population is in people; radiance is in nW cm$^{-2}$ sr$^{-1}$.}
     \label{fig:pred_correlation}
 \end{figure}
+
+\newpage
