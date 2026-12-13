@@ -1,0 +1,40 @@
+\section{Commune-Level GRDP Spatialization figures}
+\label{app:spatialization}
+
+This appendix presents level 2 GRDP per capita spatialization result figures across Vietnam.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{linear_model/level2_linear_model_scaled_predictions_grdp_per_capita.png}
+        \caption{Constrained linear regression | proportional scaling}
+        \label{fig:vietnam_linear_scaled}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{nn_model/level2_nn_model_scaled_predictions_grdp_per_capita.png}
+        \caption{Neural network | proportional scaling}
+        \label{fig:vietnam_nn_scaled}
+    \end{subfigure}
+
+    \vspace{0.15cm}
+
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{gw_model/level2_centroid_scaled_predictions_grdp_per_capita.png}
+        \caption{\texttt{Centroid} GWR | proportional scaling}
+        \label{fig:vietnam_gwr_centroid_scaled}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{gw_model/level2_max_rad_additive_predictions_grdp_per_capita.png}
+        \caption{\texttt{MaxRad} GWR | additive adjustment}
+        \label{fig:vietnam_gwr_maxrad_additive}
+    \end{subfigure}
+
+    \apacaption{Commune-level GRDP per capita estimates across Vietnam}{The panels show calibrated 2025 commune-level GRDP per capita for constrained linear regression with proportional scaling, neural network with proportional scaling, \texttt{MaxRad} GWR with additive adjustment, and \texttt{Centroid} GWR with proportional scaling. GRDP per capita is in million VND per person. GWR~=~Geographically Weighted Regression.}
+    \label{fig:vietnam_spatialization}
+\end{figure}
